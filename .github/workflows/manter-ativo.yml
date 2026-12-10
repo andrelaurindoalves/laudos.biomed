@@ -1,0 +1,19 @@
+name: Manter banco ativo
+# O Supabase gratuito pausa o projeto após uma semana sem uso.
+# Esta tarefa faz uma consulta simples duas vezes por semana para mantê-lo ativo.
+on:
+  schedule:
+    - cron: '17 11 * * 1,4'   # segunda e quinta, 08:17 (horário de Brasília)
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Consulta ao Supabase
+        run: |
+          URL=$(grep -oE "https://[a-z0-9]+\.supabase\.co" config.js | head -1)
+          KEY=$(grep -oE "sb_publishable_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9._-]+" config.js | head -1)
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "config.js sem banco configurado"; exit 0; fi
+          code=$(curl -s -o resp.txt -w '%{http_code}' -X POST "$URL/rest/v1/rpc/ping" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}')
+          cat resp.txt; echo; echo "HTTP $code"; test "$code" = "200"

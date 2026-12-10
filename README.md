@@ -46,3 +46,19 @@ Envie o novo `index.html` (e outros arquivos que vierem no pacote) pelo **Add fi
 ## 6. Cuidados do plano gratuito
 - O Supabase gratuito **pausa o projeto após uma semana com pouca atividade** (avisa por e-mail antes). Se pausar, entre no painel do Supabase e clique em *Restore*.
 - O plano gratuito do Supabase **não faz backup automático**: o administrador tem o botão **Backup** na tela inicial, que baixa todos os relatórios. Faça isso com frequência e guarde o arquivo em local seguro (ele contém dados de clientes).
+
+## 7. Proteções do banco
+- **Relatório concluído fica travado:** técnicos só visualizam; somente administradores reabrem ou alteram.
+- **Histórico:** cada relatório guarda versões (criado, assinado, concluído, reaberto e a cada 15 min de edição). O administrador vê e reabre versões antigas pelo botão **Histórico**.
+- **Cópia semanal no banco:** toda segunda-feira o banco guarda uma cópia de todos os relatórios (mantém as 8 últimas).
+- **Lembrete de backup:** o administrador vê há quantos dias foi baixado o último **Backup**. Guarde o arquivo fora do Supabase.
+- **Projeto sempre ativo:** a tarefa `.github/workflows/manter-ativo.yml` consulta o banco duas vezes por semana. O GitHub desliga tarefas agendadas após 60 dias sem alterações no repositório; se receber esse e-mail, reative em **Actions**.
+
+## 8. Código-fonte
+O `index.html` é montado a partir da pasta `src/`:
+```
+python3 src/montar.py
+```
+- `src/core.js` — telas, modelos de relatório, importação de planilhas e PDF
+- `src/store_hybrid.js` — banco compartilhado (Supabase) ou armazenamento no navegador
+- `supabase.sql` — estrutura completa do banco (projeto novo); `supabase/` — atualizações para projetos existentes

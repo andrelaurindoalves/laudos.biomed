@@ -50,6 +50,8 @@ select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius
 .uin{display:flex;align-items:center;gap:6px}.uin span{font-size:14px;color:var(--mut);white-space:nowrap}
 .cell.na{border-left-color:var(--mut)}.cell.na em{color:var(--mut)}
 .ag .cell label{flex-wrap:wrap}.ag .cell label small{white-space:normal}
+.rob{padding:12px 16px;border-radius:10px;background:var(--warnb);color:var(--warn);font-weight:600;margin:0 0 20px}
+.bkw{color:var(--warn)}
 </style>
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
@@ -337,7 +339,7 @@ const regFix=s=>String(s||'').replace(/\bCRT\s*[-–]?\s*RJ\b/i,'CFT').replace(/
 const okTxt=it=>it.o,failTxt=it=>it.x||'Não conforme';
 
 /* ---------- Estado e avaliação ---------- */
-let reports=[],cur=null,curTest='noise',mode='wait',saving=false,again=false,timer=null;
+let readOnly=false,reports=[],cur=null,curTest='noise',mode='wait',saving=false,again=false,timer=null;
 function blank(tipo='EEG-1200',empresa='biomed'){const M=MODELS[tipo];return{id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),tipo,status:'rascunho',createdAt:Date.now(),updatedAt:Date.now(),
  id_:{empresa,equipamento:M.equip,marca:'Nihon Kohden',modelo:M.modelo,data:today()},amb:{},chk:{},obs:{},m:{},adj:{},equip:CO[empresa].cat.map(([d,c])=>({d,c})),sig:{exec:{},resp:{nome:PEOPLE.resp[0][0],reg:PEOPLE.resp[0][1]}},fim:{proxima:nextDue(today()),conclusao:''}}}
 const co=r=>CO[r?.id_?.empresa]||CO.biomed;
@@ -364,12 +366,12 @@ const store=m=>idb.transaction('reports',m).objectStore('reports');
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 async function localAll(){try{idb=idb||await openIDB();return await req(store('readonly').getAll())}catch{return[]}}
 /* Supabase */
-function setMe(u){me=u;$('#uName').textContent=u.nome||u.email;$('#bUsers').hidden=!u.admin}
+function setMe(u){me=u;$('#uName').textContent=u.nome||u.email;$('#bUsers').hidden=!u.admin;histUI()}
 function showLogin(){$('#login').hidden=false;setTimeout(()=>$('#lEmail').focus(),50)}
 async function loadMe(){const{data:{user}}=await sb.auth.getUser();if(!user)return null;
  const{data,error}=await sb.from('profiles').select('id,nome,email,admin,ativo').eq('id',user.id).maybeSingle();if(error)throw sbErr(error);
  if(!data||!data.ativo){await sb.auth.signOut();throw new Error('Seu usuário ainda não foi ativado. Peça a um administrador para ativar o seu acesso.')}return data}
-async function loadReports(){try{const{data,error}=await sb.from('reports_list').select('id,dados').order('atualizado',{ascending:false});if(error)throw sbErr(error);reports=data.map(r=>({...r.dados,id:r.id}));mode='srv';setSync('Banco compartilhado · atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}catch(e){setSync(e.message)}renderList();migrateUI()}
+async function loadReports(){try{const{data,error}=await sb.from('reports_list').select('id,dados').order('atualizado',{ascending:false});if(error)throw sbErr(error);reports=data.map(r=>({...r.dados,id:r.id}));mode='srv';setSync('Banco compartilhado · atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}catch(e){setSync(e.message)}renderList();migrateUI();checkBackup()}
 async function initStore(){
  backupUI();
  if(!SHARED){$('.who').querySelectorAll('button').forEach(b=>b.hidden=true);try{idb=await openIDB();reports=await req(store('readonly').getAll());setSync('Salvo neste navegador');try{navigator.storage?.persist?.()}catch{}}catch{setSync('Este navegador não permite salvar')}
@@ -386,6 +388,7 @@ async function saveRep(rep){if(SHARED){const{id,...dados}=rep;const{error}=await
 async function removeRep(id){if(SHARED){const{error,count}=await sb.from('reports').delete({count:'exact'}).eq('id',id);if(error)throw sbErr(error);if(!count)throw new Error('Só administradores podem excluir.')}else await req(store('readwrite').delete(id))}
 async function getFull(id){if(SHARED){const{data,error}=await sb.from('reports').select('dados').eq('id',id).single();if(error)throw sbErr(error);return{...data.dados,id}}const r=await req(store('readonly').get(id));return r?JSON.parse(JSON.stringify(r)):null}
 const canDelete=()=>SHARED?!!me?.admin:true;
+const canReopen=()=>!SHARED||!!me?.admin;
 async function whoSigns(){return{by:me?.id||'',byName:me?.nome||''}}
 async function allFull(){if(!SHARED)return await req(store('readonly').getAll());const all=[];for(let i=0;;i+=500){const{data,error}=await sb.from('reports').select('id,dados').order('id').range(i,i+499);if(error)throw sbErr(error);all.push(...data.map(r=>({...r.dados,id:r.id})));if(data.length<500)break}return all}
 /* Backup, restaurar e migração */
@@ -393,7 +396,7 @@ function backupUI(){if($('#bBak'))return;
  const n=document.createElement('p');n.className='bnote';n.id='bnote';$('#list').before(n);
  const b=document.createElement('button');b.className='btn';b.id='bBak';b.textContent='Backup';$('#bNew').before(b);
  const r=document.createElement('label');r.className='btn';r.id='bRest';r.innerHTML='Restaurar<input type="file" accept=".json,application/json" hidden>';$('#bNew').before(r);
- b.onclick=async()=>{b.disabled=true;try{const all=await allFull();await save(`backup-laudos-${today()}.json`,new Blob([JSON.stringify(all)],{type:'application/json'}));toast(all.length===1?'1 relatório no backup.':all.length+' relatórios no backup.')}catch(e){toast(e.message)}b.disabled=false};
+ b.onclick=async()=>{b.disabled=true;try{const all=await allFull();await save(`backup-laudos-${today()}.json`,new Blob([JSON.stringify(all)],{type:'application/json'}));toast(all.length===1?'1 relatório no backup.':all.length+' relatórios no backup.');if(SHARED&&me?.admin){await sb.rpc('marcar_backup',{qtd:all.length});bkChecked=false;checkBackup()}}catch(e){toast(e.message)}b.disabled=false};
  r.querySelector('input').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const arr=JSON.parse(await f.text());const list=(Array.isArray(arr)?arr:[]).map(x=>x&&x.dados?{...x.dados,id:x.id}:x).filter(x=>x&&typeof x.id==='string'&&/^[a-z0-9]{4,40}$/.test(x.id));
   let n2=0;for(const x of list){const old=reports.find(o=>o.id===x.id);if(!old||(x.updatedAt||0)>=(old.updatedAt||0)){await saveRep(x);upsert(x);n2++}}renderList();toast(n2===1?'1 relatório restaurado.':n2+' relatórios restaurados.')}catch(err){toast(err.message||'Arquivo de backup inválido.')}}}
 async function migrateUI(){if(!SHARED||$('#bMig'))return;const loc=await localAll();const novos=loc.filter(x=>!reports.some(r=>r.id===x.id));if(!novos.length)return;
@@ -419,6 +422,18 @@ $('#bPass').addEventListener('click',()=>{$('#um').innerHTML=`<div class="um" ro
   const{error:e1}=await sb.auth.signInWithPassword({email:me.email,password:$('#pA').value});if(e1){$('#pErr').textContent='A senha atual está incorreta.';return}
   const{error:e2}=await sb.auth.updateUser({password:$('#pN').value});if(e2){$('#pErr').textContent=e2.message;return}umClose();toast('Senha alterada.')}});
 
+/* ---------- Lembrete de backup e histórico (administrador) ---------- */
+let bkChecked=false;
+async function checkBackup(){if(!SHARED||!me?.admin||bkChecked)return;bkChecked=true;try{const{data,error}=await sb.rpc('info_backup');if(error)return;const d=data?Math.floor((Date.now()-new Date(data).getTime())/864e5):null;
+ const base='Banco compartilhado: todos os usuários veem os mesmos relatórios, em qualquer dispositivo.';
+ $('#bnote').innerHTML=esc(base)+(d===null?' <strong class="bkw">Nenhum backup baixado ainda: clique em Backup e guarde o arquivo.</strong>':d>7?` <strong class="bkw">Último backup baixado há ${d} dias: clique em Backup.</strong>`:` Último backup: ${d===0?'hoje':d===1?'ontem':'há '+d+' dias'}.`)}catch{}}
+function histUI(){if(!SHARED||!me?.admin||$('#bHist'))return;const b=document.createElement('button');b.className='btn gh';b.id='bHist';b.textContent='Histórico';$('#bCsv').before(b);b.onclick=histModal}
+async function histModal(){if(!cur)return;const{data,error}=await sb.from('reports_hist').select('hid,em,status,acao,por').eq('report_id',cur.id).order('em',{ascending:false}).limit(60);if(error){toast(error.message);return}
+ const ids=[...new Set(data.map(x=>x.por).filter(Boolean))],names={};if(ids.length){const{data:ps}=await sb.from('profiles').select('id,nome,email').in('id',ids);(ps||[]).forEach(p=>names[p.id]=p.nome||p.email)}
+ const AC={criado:'Criado',editado:'Editado',assinatura:'Assinatura',concluido:'Concluído',reaberto:'Reaberto',excluido:'Excluído'};
+ $('#um').innerHTML=`<div class="um" role="dialog" aria-modal="true"><div><h3>Histórico do relatório</h3><p class="muted" style="font-size:14px;margin-top:0">Uma versão é guardada quando o relatório é criado, assinado, concluído ou reaberto, e a cada 15 minutos de edição.</p>${data.length?data.map(x=>`<div class="row"><div><strong>${esc(AC[x.acao]||x.acao)}</strong> · ${stampTxt(new Date(x.em).getTime())}<br><small>${esc(names[x.por]||'—')} · ${x.status==='concluido'?'concluído':'rascunho'}</small></div><div class="acts"><button data-hv="${x.hid}">Abrir esta versão</button></div></div>`).join(''):'<p>Nenhuma versão registrada ainda.</p>'}<div class="tools" style="justify-content:flex-end"><button type="button" class="btn" data-x="close">Fechar</button></div></div></div>`;
+ $('#um').querySelectorAll('[data-hv]').forEach(b=>b.onclick=async()=>{const{data:v,error:e2}=await sb.from('reports_hist').select('dados,em').eq('hid',b.dataset.hv).single();if(e2){toast(e2.message);return}const src=cur.src;umClose();const r={...v.dados,id:cur.id};if(src)r.src=src;open(r);$('#saveSt').textContent='Versão antiga aberta: ainda não salva';toast('Versão de '+stampTxt(new Date(v.em).getTime())+' aberta. Clique em Salvar para mantê-la.')})}
+
 
 function upsert(rep){const i=reports.findIndex(r=>r.id===rep.id);if(i<0)reports.push(rep);else reports[i]=rep}
 async function persist(){
@@ -428,7 +443,7 @@ async function persist(){
  catch(e){$('#saveSt').textContent=e.message==='auth'?'Entre de novo para salvar':'Não foi possível salvar: '+(e.message||'erro')}
  saving=false;if(again){again=false;persist()}
 }
-function touch(){cur.updatedAt=Date.now();clearTimeout(timer);$('#saveSt').textContent='Alterações não salvas';timer=setTimeout(persist,1200)}
+function touch(){if(readOnly)return;cur.updatedAt=Date.now();clearTimeout(timer);$('#saveSt').textContent='Alterações não salvas';timer=setTimeout(persist,1200)}
 
 /* ---------- Lista ---------- */
 const serKey=r=>(r.id_?.serie||'').trim().toUpperCase()||r.id;
@@ -502,6 +517,8 @@ function renderForm(){
   <div class="sigs" id="sigs"></div></section>`;
  $('#bDone').textContent=done?'Reabrir como rascunho':'Concluir relatório';$('#bDraft').textContent=done?'Salvar alterações':'Salvar rascunho';
  renderEq();renderSigs();if(F.tests.length)renderTest();refresh();fillLists();
+ readOnly=cur.status==='concluido'&&!canReopen();$('#bDraft').hidden=readOnly;$('#bDone').hidden=readOnly;
+ if(readOnly){$('#form').querySelectorAll('input,textarea,select,button').forEach(el=>{if(!el.matches('[data-t],[data-js],#bSrc'))el.disabled=true});$('#form').insertAdjacentHTML('afterbegin','<p class="rob">Relatório concluído: somente leitura. Só um administrador pode reabrir ou alterar.</p>')}
 }
 function fillLists(){const g=k=>{const m=new Map(PEOPLE[k].map(p=>[p[0],p[1]]));for(const r of reports){const s=r.sig?.[k];if(s?.nome&&!m.has(s.nome))m.set(s.nome,s.reg||'')}return m};
  for(const[k,id]of[['exec','#dlExec'],['resp','#dlResp']]){const m=g(k);$(id).innerHTML=[...m.keys()].map(n=>`<option value="${esc(n)}">`).join('')}}
@@ -522,6 +539,7 @@ function renderTest(){
  $('#tbody').innerHTML=`<div class="meas"><div class="head"><svg id="headSvg" viewBox="0 0 300 312" role="img" aria-label="Mapa dos eletrodos 10-20"></svg><div class="xch" id="xch"></div><div class="lg"><span style="--c:var(--ok)">Normal</span><span style="--c:var(--bad)">Anormal</span><span style="--c:var(--line)">Sem medida</span></div></div>
  <div><div class="tinfo"><h3>${t.t}</h3><span class="muted">Unidade: ${t.u}</span></div><div class="grid">${t.ch.map(c=>`<div class="cell" id="c-${c}"><label for="i-${c}">${c}<small>${t.tol(c)}</small></label><input id="i-${c}" inputmode="decimal" autocomplete="off" data-m="${c}" value="${esc(vals[c]??'')}"><em></em></div>`).join('')}</div>
  <p class="note">${t.note}</p><div class="tools"><button class="btn" id="bPaste">Colar coluna de valores</button><button class="btn gh" id="bClr">Limpar este teste</button></div><div id="pasteBox"></div></div></div>`;
+ if(readOnly)$('#tbody').querySelectorAll('input,button').forEach(el=>el.disabled=true);
 }
 const POS={FP1:[-31,-95],FP2:[31,-95],F7:[-81,-59],F3:[-40,-52],FZ:[0,-50],F4:[40,-52],F8:[81,-59],T1:[-110,-27],T2:[110,-27],T3:[-100,4],C3:[-50,2],CZ:[0,0],C4:[50,2],T4:[100,4],T5:[-81,61],P3:[-40,54],PZ:[0,50],P4:[40,54],T6:[81,61],O1:[-31,96],O2:[31,96],A1:[-136,22],A2:[136,22],PG1:[-34,-130],PG2:[34,-130]};
 const col=s=>s==='ok'?'var(--ok)':s==='fail'?'var(--bad)':s==='na'?'var(--mut)':'var(--soft)';
