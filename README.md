@@ -54,6 +54,15 @@ Envie o novo `index.html` (e outros arquivos que vierem no pacote) pelo **Add fi
 - **Lembrete de backup:** o administrador vê há quantos dias foi baixado o último **Backup**. Guarde o arquivo fora do Supabase.
 - **Projeto sempre ativo:** a tarefa `.github/workflows/manter-ativo.yml` consulta o banco duas vezes por semana. O GitHub desliga tarefas agendadas após 60 dias sem alterações no repositório; se receber esse e-mail, reative em **Actions**.
 
+### Perfis
+| Perfil | O que pode fazer |
+|---|---|
+| **Administrador** | Tudo: excluir, reabrir/alterar concluídos, aprovar solicitações, gerenciar usuários, histórico |
+| **Técnico** | Criar, importar, editar e assinar rascunhos; concluir; pedir exclusão ou alteração |
+| **Administrativo** | Ver todos os relatórios e baixar PDF; alterar só dados do cliente, Reg. Nº e datas; pedir exclusão ou alteração |
+
+O perfil de cada pessoa é escolhido em **Usuários**.
+
 ## 7.1 Solicitações ao administrador
 - Somente o **administrador** exclui relatórios, altera ou reabre relatórios concluídos e gerencia usuários.
 - Os demais usuários pedem pelo app: **Solicitar exclusão** (na lista) ou **Solicitar alteração** (no relatório concluído), informando o motivo.

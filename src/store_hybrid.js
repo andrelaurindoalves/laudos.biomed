@@ -10,10 +10,10 @@ const store=m=>idb.transaction('reports',m).objectStore('reports');
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 async function localAll(){try{idb=idb||await openIDB();return await req(store('readonly').getAll())}catch{return[]}}
 /* Supabase */
-function setMe(u){me=u;$('#uName').textContent=u.nome||u.email;$('#bUsers').hidden=!u.admin;histUI();solUI()}
+function setMe(u){me=u;document.body.classList.toggle('papel-adm',limitedEdit());$('#uName').textContent=u.nome||u.email;$('#bUsers').hidden=!u.admin;histUI();solUI()}
 function showLogin(){$('#login').hidden=false;setTimeout(()=>$('#lEmail').focus(),50)}
 async function loadMe(){const{data:{user}}=await sb.auth.getUser();if(!user)return null;
- const{data,error}=await sb.from('profiles').select('id,nome,email,admin,ativo').eq('id',user.id).maybeSingle();if(error)throw sbErr(error);
+ const{data,error}=await sb.from('profiles').select('id,nome,email,admin,ativo,papel').eq('id',user.id).maybeSingle();if(error)throw sbErr(error);
  if(!data||!data.ativo){await sb.auth.signOut();throw new Error('Seu usuário ainda não foi ativado. Peça a um administrador para ativar o seu acesso.')}return data}
 async function loadReports(){try{const{data,error}=await sb.from('reports_list').select('id,dados').order('atualizado',{ascending:false});if(error)throw sbErr(error);reports=data.map(r=>({...r.dados,id:r.id}));mode='srv';setSync('Banco compartilhado · atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}catch(e){setSync(e.message)}renderList();migrateUI();checkBackup();solCount()}
 async function initStore(){
@@ -28,7 +28,9 @@ $('#fLogin').addEventListener('submit',async e=>{e.preventDefault();$('#lErr').t
  try{const{error}=await sb.auth.signInWithPassword({email:$('#lEmail').value.trim(),password:$('#lPass').value});if(error)throw new Error(/invalid login/i.test(error.message)?'E-mail ou senha incorretos.':/not confirmed/i.test(error.message)?'E-mail ainda não confirmado. Peça ao administrador para confirmar o usuário no Supabase.':error.message);
   const u=await loadMe();setMe(u);$('#login').hidden=true;$('#lPass').value='';await loadReports()}catch(err){$('#lErr').textContent=err.message}b.disabled=false});
 $('#bOut').addEventListener('click',async()=>{try{await sb?.auth.signOut()}catch{}location.reload()});
-async function saveRep(rep){if(SHARED){const{id,...dados}=rep;const{error}=await sb.from('reports').upsert({id,dados,atualizado:new Date().toISOString(),autor:me?.id||null});if(error)throw sbErr(error)}else{if(!idb)throw new Error('este navegador não permite salvar');await req(store('readwrite').put(rep))}}
+function limitedEdit(){return SHARED&&!!me&&!me.admin&&me.papel==='administrativo'}
+async function saveRep(rep){if(SHARED&&limitedEdit()){const{data:atual,error:e0}=await sb.from('reports').select('dados').eq('id',rep.id).single();if(e0)throw sbErr(e0);const d=JSON.parse(JSON.stringify(atual.dados));d.id_=d.id_||{};d.fim=d.fim||{};for(const k of['reg','cliente','doc','cep','endereco','data'])if(rep.id_?.[k]!==undefined)d.id_[k]=rep.id_[k];if(rep.fim?.proxima!==undefined)d.fim.proxima=rep.fim.proxima;const{error}=await sb.from('reports').update({dados:d,atualizado:new Date().toISOString(),autor:me.id}).eq('id',rep.id);if(error)throw sbErr(error);return}
+ if(SHARED){const{id,...dados}=rep;const{error}=await sb.from('reports').upsert({id,dados,atualizado:new Date().toISOString(),autor:me?.id||null});if(error)throw sbErr(error)}else{if(!idb)throw new Error('este navegador não permite salvar');await req(store('readwrite').put(rep))}}
 async function removeRep(id){if(SHARED){const{error,count}=await sb.from('reports').delete({count:'exact'}).eq('id',id);if(error)throw sbErr(error);if(!count)throw new Error('Só administradores podem excluir.')}else await req(store('readwrite').delete(id))}
 async function getFull(id){if(SHARED){const{data,error}=await sb.from('reports').select('dados').eq('id',id).single();if(error)throw sbErr(error);return{...data.dados,id}}const r=await req(store('readonly').get(id));return r?JSON.parse(JSON.stringify(r)):null}
 const canDelete=()=>SHARED?!!me?.admin:true;
@@ -50,14 +52,14 @@ async function migrateUI(){if(!SHARED||$('#bMig'))return;const loc=await localAl
 /* ---------- Usuários e senha (banco compartilhado) ---------- */
 function umClose(){$('#um').innerHTML=''}
 $('#um').addEventListener('click',e=>{if(e.target.classList.contains('um')||e.target.dataset.x==='close')umClose()});
-async function usersModal(){const{data:users,error}=await sb.from('profiles').select('id,nome,email,admin,ativo').order('nome');if(error){toast(error.message);return}
+async function usersModal(){const{data:users,error}=await sb.from('profiles').select('id,nome,email,admin,ativo,papel').order('nome');if(error){toast(error.message);return}
  $('#um').innerHTML=`<div class="um" role="dialog" aria-modal="true"><div><h3>Usuários</h3>
  <p class="muted" style="font-size:14px;margin-top:0">Para criar um usuário: no Supabase, abra <strong>Authentication → Users → Add user</strong>, informe e-mail e senha e marque <strong>Auto Confirm User</strong>. Ele aparece aqui desativado: clique em <strong>Ativar</strong>. Para trocar a senha de alguém, use o mesmo painel do Supabase.</p>
- ${users.map(u=>`<div class="row"><div><input class="un" data-un="${esc(u.id)}" value="${esc(u.nome)}" aria-label="Nome" style="min-height:36px;padding:4px 8px;width:100%;max-width:260px"><br><small>${esc(u.email||'')}${u.admin?' · administrador':''}${u.ativo?'':' · <strong style="color:var(--warn)">desativado</strong>'}</small></div><div class="acts">${u.id===me.id?'<small class="muted">você</small>':`<button data-ua="${esc(u.id)}" data-v="${u.ativo?0:1}">${u.ativo?'Desativar':'Ativar'}</button><button data-uadm="${esc(u.id)}" data-v="${u.admin?0:1}">${u.admin?'Tirar admin':'Tornar admin'}</button>`}</div></div>`).join('')}
+ ${users.map(u=>`<div class="row"><div><input class="un" data-un="${esc(u.id)}" value="${esc(u.nome)}" aria-label="Nome" style="min-height:36px;padding:4px 8px;width:100%;max-width:260px"><br><small>${esc(u.email||'')}${u.admin?' · administrador':u.papel==='administrativo'?' · administrativo':' · técnico'}${u.ativo?'':' · <strong style="color:var(--warn)">desativado</strong>'}</small></div><div class="acts">${u.id===me.id?'<small class="muted">você</small>':`<button data-ua="${esc(u.id)}" data-v="${u.ativo?0:1}">${u.ativo?'Desativar':'Ativar'}</button><select data-upf="${esc(u.id)}" aria-label="Perfil" style="min-height:40px"><option value="tecnico" ${!u.admin&&u.papel!=='administrativo'?'selected':''}>Técnico</option><option value="administrativo" ${!u.admin&&u.papel==='administrativo'?'selected':''}>Administrativo</option><option value="admin" ${u.admin?'selected':''}>Administrador</option></select>`}</div></div>`).join('')}
  <div class="tools" style="justify-content:flex-end"><button type="button" class="btn" data-x="close">Fechar</button></div></div></div>`;
  const upd=async(id,patch)=>{const{error}=await sb.from('profiles').update(patch).eq('id',id);if(error)toast(error.message);else usersModal()};
  $('#um').querySelectorAll('[data-ua]').forEach(b=>b.onclick=()=>upd(b.dataset.ua,{ativo:b.dataset.v==='1'}));
- $('#um').querySelectorAll('[data-uadm]').forEach(b=>b.onclick=()=>upd(b.dataset.uadm,{admin:b.dataset.v==='1'}));
+ $('#um').querySelectorAll('[data-upf]').forEach(s2=>s2.onchange=()=>upd(s2.dataset.upf,s2.value==='admin'?{admin:true}:{admin:false,papel:s2.value}));
  $('#um').querySelectorAll('[data-un]').forEach(i=>i.onchange=async()=>{const{error}=await sb.from('profiles').update({nome:i.value.trim()}).eq('id',i.dataset.un);if(error)toast(error.message);else{toast('Nome salvo.');if(i.dataset.un===me.id){me.nome=i.value.trim();setMe(me)}}});
 }
 $('#bUsers').addEventListener('click',usersModal);

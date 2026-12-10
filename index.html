@@ -52,6 +52,7 @@ select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius
 .ag .cell label{flex-wrap:wrap}.ag .cell label small{white-space:normal}
 .rob{padding:12px 16px;border-radius:10px;background:var(--warnb);color:var(--warn);font-weight:600;margin:0 0 20px}
 .bkw{color:var(--warn)}
+.papel-adm .imp,.papel-adm #bNew,.papel-adm [data-a=dup]{display:none!important}
 .login .logos img{height:56px!important;max-width:85%!important}
 .who button.alerta{background:#fff;color:var(--prd);font-weight:700}
 </style>
@@ -341,6 +342,8 @@ const regFix=s=>String(s||'').replace(/\bCRT\s*[-–]?\s*RJ\b/i,'CFT').replace(/
 const okTxt=it=>it.o,failTxt=it=>it.x||'Não conforme';
 
 /* ---------- Estado e avaliação ---------- */
+const LIVRES=['reg','cliente','doc','cep','endereco','data'].map(k=>`[data-p="id_.${k}"]`).concat('[data-p="fim.proxima"]').join(',');
+const isLimited=()=>typeof limitedEdit==='function'&&limitedEdit();
 let readOnly=false,reports=[],cur=null,curTest='noise',mode='wait',saving=false,again=false,timer=null;
 function blank(tipo='EEG-1200',empresa='biomed'){const M=MODELS[tipo];return{id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),tipo,status:'rascunho',createdAt:Date.now(),updatedAt:Date.now(),
  id_:{empresa,equipamento:M.equip,marca:'Nihon Kohden',modelo:M.modelo,data:today()},amb:{},chk:{},obs:{},m:{},adj:{},equip:CO[empresa].cat.map(([d,c])=>({d,c})),sig:{exec:{},resp:{nome:PEOPLE.resp[0][0],reg:PEOPLE.resp[0][1]}},fim:{proxima:nextDue(today()),conclusao:''}}}
@@ -368,10 +371,10 @@ const store=m=>idb.transaction('reports',m).objectStore('reports');
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 async function localAll(){try{idb=idb||await openIDB();return await req(store('readonly').getAll())}catch{return[]}}
 /* Supabase */
-function setMe(u){me=u;$('#uName').textContent=u.nome||u.email;$('#bUsers').hidden=!u.admin;histUI();solUI()}
+function setMe(u){me=u;document.body.classList.toggle('papel-adm',limitedEdit());$('#uName').textContent=u.nome||u.email;$('#bUsers').hidden=!u.admin;histUI();solUI()}
 function showLogin(){$('#login').hidden=false;setTimeout(()=>$('#lEmail').focus(),50)}
 async function loadMe(){const{data:{user}}=await sb.auth.getUser();if(!user)return null;
- const{data,error}=await sb.from('profiles').select('id,nome,email,admin,ativo').eq('id',user.id).maybeSingle();if(error)throw sbErr(error);
+ const{data,error}=await sb.from('profiles').select('id,nome,email,admin,ativo,papel').eq('id',user.id).maybeSingle();if(error)throw sbErr(error);
  if(!data||!data.ativo){await sb.auth.signOut();throw new Error('Seu usuário ainda não foi ativado. Peça a um administrador para ativar o seu acesso.')}return data}
 async function loadReports(){try{const{data,error}=await sb.from('reports_list').select('id,dados').order('atualizado',{ascending:false});if(error)throw sbErr(error);reports=data.map(r=>({...r.dados,id:r.id}));mode='srv';setSync('Banco compartilhado · atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}catch(e){setSync(e.message)}renderList();migrateUI();checkBackup();solCount()}
 async function initStore(){
@@ -386,7 +389,9 @@ $('#fLogin').addEventListener('submit',async e=>{e.preventDefault();$('#lErr').t
  try{const{error}=await sb.auth.signInWithPassword({email:$('#lEmail').value.trim(),password:$('#lPass').value});if(error)throw new Error(/invalid login/i.test(error.message)?'E-mail ou senha incorretos.':/not confirmed/i.test(error.message)?'E-mail ainda não confirmado. Peça ao administrador para confirmar o usuário no Supabase.':error.message);
   const u=await loadMe();setMe(u);$('#login').hidden=true;$('#lPass').value='';await loadReports()}catch(err){$('#lErr').textContent=err.message}b.disabled=false});
 $('#bOut').addEventListener('click',async()=>{try{await sb?.auth.signOut()}catch{}location.reload()});
-async function saveRep(rep){if(SHARED){const{id,...dados}=rep;const{error}=await sb.from('reports').upsert({id,dados,atualizado:new Date().toISOString(),autor:me?.id||null});if(error)throw sbErr(error)}else{if(!idb)throw new Error('este navegador não permite salvar');await req(store('readwrite').put(rep))}}
+function limitedEdit(){return SHARED&&!!me&&!me.admin&&me.papel==='administrativo'}
+async function saveRep(rep){if(SHARED&&limitedEdit()){const{data:atual,error:e0}=await sb.from('reports').select('dados').eq('id',rep.id).single();if(e0)throw sbErr(e0);const d=JSON.parse(JSON.stringify(atual.dados));d.id_=d.id_||{};d.fim=d.fim||{};for(const k of['reg','cliente','doc','cep','endereco','data'])if(rep.id_?.[k]!==undefined)d.id_[k]=rep.id_[k];if(rep.fim?.proxima!==undefined)d.fim.proxima=rep.fim.proxima;const{error}=await sb.from('reports').update({dados:d,atualizado:new Date().toISOString(),autor:me.id}).eq('id',rep.id);if(error)throw sbErr(error);return}
+ if(SHARED){const{id,...dados}=rep;const{error}=await sb.from('reports').upsert({id,dados,atualizado:new Date().toISOString(),autor:me?.id||null});if(error)throw sbErr(error)}else{if(!idb)throw new Error('este navegador não permite salvar');await req(store('readwrite').put(rep))}}
 async function removeRep(id){if(SHARED){const{error,count}=await sb.from('reports').delete({count:'exact'}).eq('id',id);if(error)throw sbErr(error);if(!count)throw new Error('Só administradores podem excluir.')}else await req(store('readwrite').delete(id))}
 async function getFull(id){if(SHARED){const{data,error}=await sb.from('reports').select('dados').eq('id',id).single();if(error)throw sbErr(error);return{...data.dados,id}}const r=await req(store('readonly').get(id));return r?JSON.parse(JSON.stringify(r)):null}
 const canDelete=()=>SHARED?!!me?.admin:true;
@@ -408,14 +413,14 @@ async function migrateUI(){if(!SHARED||$('#bMig'))return;const loc=await localAl
 /* ---------- Usuários e senha (banco compartilhado) ---------- */
 function umClose(){$('#um').innerHTML=''}
 $('#um').addEventListener('click',e=>{if(e.target.classList.contains('um')||e.target.dataset.x==='close')umClose()});
-async function usersModal(){const{data:users,error}=await sb.from('profiles').select('id,nome,email,admin,ativo').order('nome');if(error){toast(error.message);return}
+async function usersModal(){const{data:users,error}=await sb.from('profiles').select('id,nome,email,admin,ativo,papel').order('nome');if(error){toast(error.message);return}
  $('#um').innerHTML=`<div class="um" role="dialog" aria-modal="true"><div><h3>Usuários</h3>
  <p class="muted" style="font-size:14px;margin-top:0">Para criar um usuário: no Supabase, abra <strong>Authentication → Users → Add user</strong>, informe e-mail e senha e marque <strong>Auto Confirm User</strong>. Ele aparece aqui desativado: clique em <strong>Ativar</strong>. Para trocar a senha de alguém, use o mesmo painel do Supabase.</p>
- ${users.map(u=>`<div class="row"><div><input class="un" data-un="${esc(u.id)}" value="${esc(u.nome)}" aria-label="Nome" style="min-height:36px;padding:4px 8px;width:100%;max-width:260px"><br><small>${esc(u.email||'')}${u.admin?' · administrador':''}${u.ativo?'':' · <strong style="color:var(--warn)">desativado</strong>'}</small></div><div class="acts">${u.id===me.id?'<small class="muted">você</small>':`<button data-ua="${esc(u.id)}" data-v="${u.ativo?0:1}">${u.ativo?'Desativar':'Ativar'}</button><button data-uadm="${esc(u.id)}" data-v="${u.admin?0:1}">${u.admin?'Tirar admin':'Tornar admin'}</button>`}</div></div>`).join('')}
+ ${users.map(u=>`<div class="row"><div><input class="un" data-un="${esc(u.id)}" value="${esc(u.nome)}" aria-label="Nome" style="min-height:36px;padding:4px 8px;width:100%;max-width:260px"><br><small>${esc(u.email||'')}${u.admin?' · administrador':u.papel==='administrativo'?' · administrativo':' · técnico'}${u.ativo?'':' · <strong style="color:var(--warn)">desativado</strong>'}</small></div><div class="acts">${u.id===me.id?'<small class="muted">você</small>':`<button data-ua="${esc(u.id)}" data-v="${u.ativo?0:1}">${u.ativo?'Desativar':'Ativar'}</button><select data-upf="${esc(u.id)}" aria-label="Perfil" style="min-height:40px"><option value="tecnico" ${!u.admin&&u.papel!=='administrativo'?'selected':''}>Técnico</option><option value="administrativo" ${!u.admin&&u.papel==='administrativo'?'selected':''}>Administrativo</option><option value="admin" ${u.admin?'selected':''}>Administrador</option></select>`}</div></div>`).join('')}
  <div class="tools" style="justify-content:flex-end"><button type="button" class="btn" data-x="close">Fechar</button></div></div></div>`;
  const upd=async(id,patch)=>{const{error}=await sb.from('profiles').update(patch).eq('id',id);if(error)toast(error.message);else usersModal()};
  $('#um').querySelectorAll('[data-ua]').forEach(b=>b.onclick=()=>upd(b.dataset.ua,{ativo:b.dataset.v==='1'}));
- $('#um').querySelectorAll('[data-uadm]').forEach(b=>b.onclick=()=>upd(b.dataset.uadm,{admin:b.dataset.v==='1'}));
+ $('#um').querySelectorAll('[data-upf]').forEach(s2=>s2.onchange=()=>upd(s2.dataset.upf,s2.value==='admin'?{admin:true}:{admin:false,papel:s2.value}));
  $('#um').querySelectorAll('[data-un]').forEach(i=>i.onchange=async()=>{const{error}=await sb.from('profiles').update({nome:i.value.trim()}).eq('id',i.dataset.un);if(error)toast(error.message);else{toast('Nome salvo.');if(i.dataset.un===me.id){me.nome=i.value.trim();setMe(me)}}});
 }
 $('#bUsers').addEventListener('click',usersModal);
@@ -543,6 +548,7 @@ function renderForm(){
  readOnly=cur.status==='concluido'&&!canReopen();$('#bDraft').hidden=readOnly;$('#bDone').hidden=readOnly;
 if(typeof afterRender==='function')afterRender();
  if(readOnly){$('#form').querySelectorAll('input,textarea,select,button').forEach(el=>{if(!el.matches('[data-t],[data-js],#bSrc'))el.disabled=true});$('#form').insertAdjacentHTML('afterbegin','<p class="rob">Relatório concluído: somente leitura. Só um administrador pode reabrir ou alterar.</p>')}
+ else if(isLimited()){$('#bDone').hidden=true;$('#form').querySelectorAll('input,textarea,select,button').forEach(el=>{if(!el.matches('[data-t],[data-js],#bSrc,'+LIVRES))el.disabled=true});$('#form').insertAdjacentHTML('afterbegin','<p class="rob">Perfil administrativo: você pode alterar só os dados do cliente, o Reg. Nº e as datas.</p>')}
 }
 function fillLists(){const g=k=>{const m=new Map(PEOPLE[k].map(p=>[p[0],p[1]]));for(const r of reports){const s=r.sig?.[k];if(s?.nome&&!m.has(s.nome))m.set(s.nome,s.reg||'')}return m};
  for(const[k,id]of[['exec','#dlExec'],['resp','#dlResp']]){const m=g(k);$(id).innerHTML=[...m.keys()].map(n=>`<option value="${esc(n)}">`).join('')}}
@@ -563,7 +569,7 @@ function renderTest(){
  $('#tbody').innerHTML=`<div class="meas"><div class="head"><svg id="headSvg" viewBox="0 0 300 312" role="img" aria-label="Mapa dos eletrodos 10-20"></svg><div class="xch" id="xch"></div><div class="lg"><span style="--c:var(--ok)">Normal</span><span style="--c:var(--bad)">Anormal</span><span style="--c:var(--line)">Sem medida</span></div></div>
  <div><div class="tinfo"><h3>${t.t}</h3><span class="muted">Unidade: ${t.u}</span></div><div class="grid">${t.ch.map(c=>`<div class="cell" id="c-${c}"><label for="i-${c}">${c}<small>${t.tol(c)}</small></label><input id="i-${c}" inputmode="decimal" autocomplete="off" data-m="${c}" value="${esc(vals[c]??'')}"><em></em></div>`).join('')}</div>
  <p class="note">${t.note}</p><div class="tools"><button class="btn" id="bPaste">Colar coluna de valores</button><button class="btn gh" id="bClr">Limpar este teste</button></div><div id="pasteBox"></div></div></div>`;
- if(readOnly)$('#tbody').querySelectorAll('input,button').forEach(el=>el.disabled=true);
+ if(readOnly||isLimited())$('#tbody').querySelectorAll('input,button').forEach(el=>el.disabled=true);
 }
 const POS={FP1:[-31,-95],FP2:[31,-95],F7:[-81,-59],F3:[-40,-52],FZ:[0,-50],F4:[40,-52],F8:[81,-59],T1:[-110,-27],T2:[110,-27],T3:[-100,4],C3:[-50,2],CZ:[0,0],C4:[50,2],T4:[100,4],T5:[-81,61],P3:[-40,54],PZ:[0,50],P4:[40,54],T6:[81,61],O1:[-31,96],O2:[31,96],A1:[-136,22],A2:[136,22],PG1:[-34,-130],PG2:[34,-130]};
 const col=s=>s==='ok'?'var(--ok)':s==='fail'?'var(--bad)':s==='na'?'var(--mut)':'var(--soft)';

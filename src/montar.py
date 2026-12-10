@@ -26,6 +26,7 @@ select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius
 .ag .cell label{flex-wrap:wrap}.ag .cell label small{white-space:normal}
 .rob{padding:12px 16px;border-radius:10px;background:var(--warnb);color:var(--warn);font-weight:600;margin:0 0 20px}
 .bkw{color:var(--warn)}
+.papel-adm .imp,.papel-adm #bNew,.papel-adm [data-a=dup]{display:none!important}
 .login .logos img{height:56px!important;max-width:85%!important}
 .who button.alerta{background:#fff;color:var(--prd);font-weight:700}
 </style>

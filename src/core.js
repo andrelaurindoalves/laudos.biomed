@@ -80,6 +80,8 @@ const regFix=s=>String(s||'').replace(/\bCRT\s*[-–]?\s*RJ\b/i,'CFT').replace(/
 const okTxt=it=>it.o,failTxt=it=>it.x||'Não conforme';
 
 /* ---------- Estado e avaliação ---------- */
+const LIVRES=['reg','cliente','doc','cep','endereco','data'].map(k=>`[data-p="id_.${k}"]`).concat('[data-p="fim.proxima"]').join(',');
+const isLimited=()=>typeof limitedEdit==='function'&&limitedEdit();
 let readOnly=false,reports=[],cur=null,curTest='noise',mode='wait',saving=false,again=false,timer=null;
 function blank(tipo='EEG-1200',empresa='biomed'){const M=MODELS[tipo];return{id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),tipo,status:'rascunho',createdAt:Date.now(),updatedAt:Date.now(),
  id_:{empresa,equipamento:M.equip,marca:'Nihon Kohden',modelo:M.modelo,data:today()},amb:{},chk:{},obs:{},m:{},adj:{},equip:CO[empresa].cat.map(([d,c])=>({d,c})),sig:{exec:{},resp:{nome:PEOPLE.resp[0][0],reg:PEOPLE.resp[0][1]}},fim:{proxima:nextDue(today()),conclusao:''}}}
@@ -182,6 +184,7 @@ function renderForm(){
  readOnly=cur.status==='concluido'&&!canReopen();$('#bDraft').hidden=readOnly;$('#bDone').hidden=readOnly;
 if(typeof afterRender==='function')afterRender();
  if(readOnly){$('#form').querySelectorAll('input,textarea,select,button').forEach(el=>{if(!el.matches('[data-t],[data-js],#bSrc'))el.disabled=true});$('#form').insertAdjacentHTML('afterbegin','<p class="rob">Relatório concluído: somente leitura. Só um administrador pode reabrir ou alterar.</p>')}
+ else if(isLimited()){$('#bDone').hidden=true;$('#form').querySelectorAll('input,textarea,select,button').forEach(el=>{if(!el.matches('[data-t],[data-js],#bSrc,'+LIVRES))el.disabled=true});$('#form').insertAdjacentHTML('afterbegin','<p class="rob">Perfil administrativo: você pode alterar só os dados do cliente, o Reg. Nº e as datas.</p>')}
 }
 function fillLists(){const g=k=>{const m=new Map(PEOPLE[k].map(p=>[p[0],p[1]]));for(const r of reports){const s=r.sig?.[k];if(s?.nome&&!m.has(s.nome))m.set(s.nome,s.reg||'')}return m};
  for(const[k,id]of[['exec','#dlExec'],['resp','#dlResp']]){const m=g(k);$(id).innerHTML=[...m.keys()].map(n=>`<option value="${esc(n)}">`).join('')}}
@@ -202,7 +205,7 @@ function renderTest(){
  $('#tbody').innerHTML=`<div class="meas"><div class="head"><svg id="headSvg" viewBox="0 0 300 312" role="img" aria-label="Mapa dos eletrodos 10-20"></svg><div class="xch" id="xch"></div><div class="lg"><span style="--c:var(--ok)">Normal</span><span style="--c:var(--bad)">Anormal</span><span style="--c:var(--line)">Sem medida</span></div></div>
  <div><div class="tinfo"><h3>${t.t}</h3><span class="muted">Unidade: ${t.u}</span></div><div class="grid">${t.ch.map(c=>`<div class="cell" id="c-${c}"><label for="i-${c}">${c}<small>${t.tol(c)}</small></label><input id="i-${c}" inputmode="decimal" autocomplete="off" data-m="${c}" value="${esc(vals[c]??'')}"><em></em></div>`).join('')}</div>
  <p class="note">${t.note}</p><div class="tools"><button class="btn" id="bPaste">Colar coluna de valores</button><button class="btn gh" id="bClr">Limpar este teste</button></div><div id="pasteBox"></div></div></div>`;
- if(readOnly)$('#tbody').querySelectorAll('input,button').forEach(el=>el.disabled=true);
+ if(readOnly||isLimited())$('#tbody').querySelectorAll('input,button').forEach(el=>el.disabled=true);
 }
 const POS={FP1:[-31,-95],FP2:[31,-95],F7:[-81,-59],F3:[-40,-52],FZ:[0,-50],F4:[40,-52],F8:[81,-59],T1:[-110,-27],T2:[110,-27],T3:[-100,4],C3:[-50,2],CZ:[0,0],C4:[50,2],T4:[100,4],T5:[-81,61],P3:[-40,54],PZ:[0,50],P4:[40,54],T6:[81,61],O1:[-31,96],O2:[31,96],A1:[-136,22],A2:[136,22],PG1:[-34,-130],PG2:[34,-130]};
 const col=s=>s==='ok'?'var(--ok)':s==='fail'?'var(--bad)':s==='na'?'var(--mut)':'var(--soft)';
