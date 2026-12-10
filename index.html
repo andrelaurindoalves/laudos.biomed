@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laudos · Biomed e Eletromed</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clínica e precisa, como um laudo técnico de engenharia clínica.
+   IDEA: a folha de ensaio de calibração — cada canal é uma linha que recebe um carimbo Normal/Anormal.
+   PICTURE: mapa 10-20 visto de cima; cada eletrodo acende verde ou carmim conforme a medida digitada.
+   COLOUR and TYPE: branco, tinta #10131a, azul-prússia #0b4f8a dominante, carmim #c1121f para anormal; Literata.
+   LAYOUT: faixa prússia com abas; lista de relatórios; editor com índice lateral e seções na ordem do laudo. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8ebf1);--mut:light-dark(#5b6270,#98a0ae);--line:light-dark(#dfe3ea,#262c36);--soft:light-dark(#f4f6f9,#161b22);--pr:light-dark(#0b4f8a,#5aa3e6);--prd:light-dark(#0b4f8a,#0c2f52);--ok:light-dark(#1d7a4c,#4cc48a);--okb:light-dark(#e6f4ec,#12301f);--bad:light-dark(#c1121f,#ff6b74);--badb:light-dark(#fde8ea,#3a1418);--warn:light-dark(#9a5b00,#f0b45a);--warnb:light-dark(#fff3dd,#33260f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2,h3{line-height:1.1;text-wrap:balance;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pr);outline-offset:2px}
+.btn{min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:15px}
+.btn.pri{background:var(--pr);border-color:var(--pr);color:#fff}
+.btn.gh{border-color:transparent;background:transparent}
+.muted{color:var(--mut)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+.imp{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px 24px;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--soft);margin-bottom:20px}
+.imp h2{font-size:20px;margin-bottom:4px}.imp p{margin:0;font-size:14px;color:var(--mut)}
+.impc{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.fl{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:16px}
+.drop{position:relative;grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:84px;border:2px dashed var(--pr);border-radius:10px;background:var(--bg);color:var(--pr);text-align:center;padding:12px;cursor:pointer;font-size:15px}
+.drop.on{background:color-mix(in srgb,var(--pr) 12%,var(--bg))}
+.drop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.drop:focus-within{outline:3px solid var(--pr);outline-offset:2px}
+@media(max-width:760px){.imp{grid-template-columns:minmax(0,1fr)}}
+.co.sm{margin:14px 0}.co.sm button{align-items:center;justify-content:center;min-height:64px}
+.modal>div{max-height:90vh;overflow:auto}.modal .fl{margin-top:8px}.modal select{width:100%}
+.lnk{border:0;background:none;color:var(--pr);font-weight:600;padding:4px 0;min-height:32px;text-decoration:underline;cursor:pointer;font-size:14px}
+.ires{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.srcf{font-size:14px;padding:8px 12px;background:var(--soft);border-radius:8px;margin:0 0 14px}
+.fields select{width:100%}
+.adj{margin-bottom:22px}.adj h3{font-size:18px;margin-bottom:10px}
+.grid.ag{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.cell .std{font-size:13px;color:var(--mut)}
+.uin{display:flex;align-items:center;gap:6px}.uin span{font-size:14px;color:var(--mut);white-space:nowrap}
+.cell.na{border-left-color:var(--mut)}.cell.na em{color:var(--mut)}
+.ag .cell label{flex-wrap:wrap}.ag .cell label small{white-space:normal}
+</style>
+<style>.bnote{font-size:14px;color:var(--mut);margin:0 0 12px}label.btn{display:inline-flex;align-items:center;cursor:pointer}</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--prd);color:#fff;padding:18px max(5vw,16px) 0}
+.top .row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;max-width:1240px;margin:auto}
+.top h1{font-size:clamp(26px,4vw,36px);font-weight:700}
+.top p{margin:4px 0 0;opacity:.8;font-size:14px}
+.tabs{display:flex;gap:4px;max-width:1240px;margin:16px auto 0;overflow-x:auto}
+.tabs button{flex:none;min-height:44px;padding:0 18px;border:0;border-radius:8px 8px 0 0;background:transparent;color:#fff;opacity:.75;font-weight:600}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+.sync{font-size:13px;opacity:.85;white-space:nowrap}
+</style>
+<header class="top">
+  <div class="row">
+    <div><h1>Relatórios de calibração</h1><p>EEG e MEB · Biomed e Eletromed</p></div>
+    <span class="sync" id="sync">Conectando…</span>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tabList" aria-selected="true">Relatórios</button>
+    <button role="tab" id="tabEdit" aria-selected="false" disabled>Relatório aberto</button>
+  </nav>
+</header>
+
+<style>
+.wrap{max-width:1240px;margin:auto;padding:24px max(5vw,16px) 64px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:12px;margin-bottom:20px}
+.stat{padding:14px 16px;border:1px solid var(--line);border-radius:10px}
+.stat b{display:block;font-size:32px;line-height:1.1}
+.stat span{font-size:14px;color:var(--mut)}
+.stat.bad b{color:var(--bad)}.stat.warn b{color:var(--warn)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.bar input{flex:1 1 240px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+table.list{width:100%;border-collapse:collapse;font-size:15px}
+.list th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--line)}
+.list td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.list tr.open{cursor:pointer}.list tr.open:hover td{background:var(--soft)}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
+.t-ok{background:var(--okb);color:var(--ok)}.t-bad{background:var(--badb);color:var(--bad)}.t-warn{background:var(--warnb);color:var(--warn)}.t-mut{background:var(--soft);color:var(--mut)}
+.acts{display:flex;gap:4px;justify-content:flex-end}
+.acts button{min-height:40px;padding:0 10px;border:0;background:none;color:var(--pr);font-weight:600;font-size:14px}
+.empty{padding:48px 16px;text-align:center;border:1px dashed var(--line);border-radius:12px}
+.empty h2{font-size:22px;margin-bottom:6px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.acts{justify-content:flex-start}}
+</style>
+<main class="wrap" id="vList">
+  <div class="stats" id="stats"></div>
+  <section class="imp" aria-label="Importar planilha">
+    <div><h2>Importar planilha (Excel ou CSV)</h2><p>Envie a planilha preenchida: o relatório é montado sozinho e fica aguardando as assinaturas. O arquivo fica guardado junto com o relatório.</p></div>
+    <div class="impc"><label class="fl">Modelo<select id="impMod"></select></label><label class="fl">Empresa<select id="impCo"><option value="biomed">Biomed</option><option value="eletromed">Eletromed</option></select></label><button class="btn" id="bTpl">Planilha modelo (Excel)</button><button class="btn gh" id="bTplCsv">Modelo em CSV</button></div>
+    <label class="drop" id="drop"><input type="file" id="impFile" accept=".xlsx,.xls,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple><span><strong>Arraste a planilha (.xlsx ou .csv) aqui</strong> ou toque para escolher</span></label>
+  </section>
+  <div class="bar">
+    <input id="q" type="search" placeholder="Buscar por cliente, Reg. Nº, modelo, nº de série ou técnico" aria-label="Buscar">
+    <button class="btn pri" id="bNew">Novo relatório</button>
+  </div>
+  <div id="list"></div>
+</main>
+
+<style>
+.ed{display:grid;grid-template-columns:230px minmax(0,1fr);gap:32px;align-items:start}
+.toc{position:sticky;top:16px;display:flex;flex-direction:column;gap:2px}
+.toc button{display:flex;justify-content:space-between;gap:8px;text-align:left;min-height:40px;padding:6px 10px;border:0;border-radius:6px;background:none;font-size:15px}
+.toc button:hover{background:var(--soft)}
+.toc small{font-size:13px;color:var(--mut);white-space:nowrap}.toc small.bad{color:var(--bad);font-weight:600}
+@media(max-width:900px){.ed{grid-template-columns:minmax(0,1fr)}.toc{position:static;flex-direction:row;overflow-x:auto;padding-bottom:6px;border-bottom:1px solid var(--line)}.toc button{flex:none}}
+.verd{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 20px;align-items:center;padding:18px 20px;border-radius:12px;background:var(--soft);margin-bottom:28px}
+.verd b{font-size:clamp(28px,4vw,40px);line-height:1}
+.verd.ok b{color:var(--ok)}.verd.bad b{color:var(--bad)}.verd.pend b{color:var(--pr)}
+.verd .lg{height:30px;width:auto;max-width:160px;border-radius:4px;background:#fff;padding:3px 6px}
+.verd .chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.verd .chips button{border:0;min-height:32px}
+@media(max-width:600px){.verd{grid-template-columns:minmax(0,1fr)}}
+.sec{padding:8px 0 28px;border-bottom:1px solid var(--line);margin-bottom:24px;scroll-margin-top:12px}
+.sec h2{font-size:24px;margin-bottom:4px}
+.sec .sub{margin:0 0 16px;color:var(--mut);font-size:14px}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:14px}
+.fields label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+.fields input,.fields textarea,.obs textarea{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:16px}
+.fields .wide{grid-column:1/-1}
+.obs{margin-top:12px;display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+textarea{resize:vertical;min-height:64px}
+.co{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px;margin-bottom:18px}
+.co button{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px 16px;border:2px solid var(--line);border-radius:12px;background:#fff;color:#10131a;text-align:left}
+.co button[aria-pressed=true]{border-color:var(--pr);box-shadow:0 0 0 3px color-mix(in srgb,var(--pr) 25%,transparent)}
+.co img{height:38px;width:auto;max-width:100%;object-fit:contain;object-position:left}
+.co small{font-size:13px;color:#5b6270}
+.chk{display:flex;flex-direction:column}
+.ci{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:8px 0;border-bottom:1px solid var(--line)}
+.ci:last-child{border-bottom:0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}
+.seg button{min-height:40px;padding:0 12px;border:0;border-left:1px solid var(--line);background:var(--bg);font-size:14px}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true].ok{background:var(--ok);color:#fff}
+.seg button[aria-pressed=true].fail{background:var(--bad);color:#fff}
+.seg button[aria-pressed=true].na{background:var(--mut);color:#fff}
+.allok{margin-top:10px;min-height:40px;border:0;background:none;color:var(--pr);font-weight:600;padding:0}
+</style>
+<main class="wrap" id="vEdit" hidden>
+  <div class="ed">
+    <nav class="toc" id="toc" aria-label="Seções"></nav>
+    <div>
+      <div class="verd" id="verd"></div>
+      <div id="form"></div>
+    </div>
+  </div>
+</main>
+
+<style>
+.ttabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:16px}
+.ttabs button{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--bg);font-size:14px;font-weight:600;white-space:nowrap}
+.ttabs button[aria-selected=true]{background:var(--pr);border-color:var(--pr);color:#fff}
+.ttabs i{font-style:normal;margin-left:6px;padding:0 7px;border-radius:99px;background:var(--bad);color:#fff;font-size:12px}
+.meas{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;align-items:start}
+.head{position:sticky;top:12px}
+.head svg{width:100%;height:auto;display:block;max-width:340px;margin:auto}
+@media(max-width:760px){.meas{grid-template-columns:minmax(0,1fr);gap:16px}.meas .head{position:static}.meas .head svg{max-width:250px}}
+.head .lg{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;font-size:13px;color:var(--mut);margin-top:6px}
+.head .lg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;background:var(--c)}
+.xch{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.el{cursor:pointer}
+.tinfo{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;align-items:baseline;margin-bottom:12px}
+.tinfo h3{font-size:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+.cell{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:1px solid var(--line);border-left:4px solid var(--line);border-radius:8px}
+.cell.ok{border-left-color:var(--ok);background:var(--okb)}.cell.fail{border-left-color:var(--bad);background:var(--badb)}
+.cell label{display:flex;justify-content:space-between;gap:6px;font-weight:700;font-size:15px}
+.cell label small{font-weight:400;color:var(--mut);font-size:13px;white-space:nowrap}
+.cell input{width:100%;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:16px;text-align:right}
+.cell em{font-style:normal;font-size:13px;font-weight:600;min-height:18px}
+.cell.ok em{color:var(--ok)}.cell.fail em{color:var(--bad)}
+.paste{margin-top:14px;padding:14px;border:1px dashed var(--line);border-radius:10px}
+.paste textarea{width:100%;min-height:120px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.note{font-size:14px;color:var(--mut);margin:12px 0 0}
+</style>
+
+<style>
+.eq{display:flex;flex-direction:column;gap:10px}
+.eqr{display:grid;grid-template-columns:minmax(0,1fr) 190px 44px;gap:8px;align-items:end;padding:10px;border:1px solid var(--line);border-radius:10px}
+.eqr label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+.eqr input{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+.eqr .x{min-height:44px;border:0;background:none;color:var(--bad);font-size:22px}
+@media(max-width:600px){.eqr{grid-template-columns:minmax(0,1fr) 44px}.eqr label:nth-child(2){grid-row:2}}
+.cat{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.cat button{min-height:36px;padding:4px 12px;border:1px dashed var(--pr);border-radius:99px;background:var(--bg);color:var(--pr);font-size:13px;text-align:left}
+.sigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px;margin-top:20px}
+.sig{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.sig h3{font-size:18px}
+.sig .fields{grid-template-columns:minmax(0,1fr)}
+.pad{position:relative;user-select:none;-webkit-user-select:none;border:1px dashed var(--mut);border-radius:8px;background:#fff;height:150px}
+.pad canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.pad span{position:absolute;left:12px;bottom:8px;font-size:13px;color:#8a909c;pointer-events:none}
+.pad::after{content:"";position:absolute;left:12px;right:12px;bottom:34px;border-bottom:1px solid #c9ced8;pointer-events:none}
+.signed{background:#fff;border-radius:8px;border:1px solid var(--line);padding:8px;text-align:center}
+.signed img{max-width:100%;height:110px;object-fit:contain}
+.stamp{font-size:13px;color:var(--ok);font-weight:600}
+</style>
+
+<style>
+.dock{position:sticky;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:10px max(5vw,16px);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
+.dock .st{margin-right:auto;font-size:14px;color:var(--mut)}
+@media(max-width:600px){.dock .st{flex-basis:100%}.dock .btn{flex:1 1 auto;padding:0 8px;font-size:13px;white-space:nowrap}}
+.modal{position:fixed;inset:0;background:rgb(0 0 0/.45);display:grid;place-items:center;padding:16px;z-index:20}
+.modal>div{background:var(--bg);border-radius:12px;padding:22px;max-width:420px;width:100%}
+.modal h3{font-size:20px;margin-bottom:8px}
+.modal .tools{justify-content:flex-end}
+.toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-size:14px;z-index:30;max-width:90vw}
+</style>
+<div class="dock" id="dock" hidden>
+  <span class="st" id="saveSt">—</span>
+  <button class="btn" id="bCsv">Baixar CSV</button>
+  <button class="btn" id="bPdf">Baixar PDF</button>
+  <button class="btn pri" id="bDone">Concluir relatório</button>
+</div>
+<div id="modal"></div>
+<div id="toast" class="toast" hidden></div>
+<datalist id="dlExec"></datalist><datalist id="dlResp"></datalist>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad2=n=>String(n).padStart(2,'0');
+const isoOf=dt=>dt.getFullYear()+'-'+pad2(dt.getMonth()+1)+'-'+pad2(dt.getDate());
+const today=()=>isoOf(new Date());
+const nextDue=iso=>{if(!iso)return'';const[y,mo,d]=iso.split('-').map(Number);return isoOf(new Date(y+1,mo-1,d-1))};
+const daysTo=iso=>{if(!iso)return null;const[y,m,d]=iso.split('-').map(Number);const a=new Date(y,m-1,d),t=new Date();t.setHours(0,0,0,0);return Math.round((a-t)/864e5)};
+const brDate=iso=>iso?iso.split('-').reverse().join('/'):'—';
+const MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const extenso=iso=>{if(!iso)return'—';const[y,m,d]=iso.split('-').map(Number);return`${d} de ${MES[m-1]} de ${y}`};
+const stampTxt=ts=>{const d=new Date(ts);return`${pad2(d.getDate())}/${pad2(d.getMonth()+1)}/${d.getFullYear()} às ${pad2(d.getHours())}:${pad2(d.getMinutes())}`};
+const isNA=s=>/^(-|–|na|n\.a\.?|n\/a)$/i.test(String(s??'').trim());
+const num=v=>{if(v==null)return null;const s=String(v).trim();if(s==='')return null;if(isNA(s))return'na';const n=Number(s.replace(',','.').replace(/\s*[a-zA-Zµ°%Ω]+\.?$/,''));return isFinite(n)?n:NaN};
+const f=n=>String(n).replace('.',',');
+const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+
+/* ---------- Empresas ---------- */
+const CO={
+ biomed:{nome:'Biomed',razao:'BIOMED EQUIPAMENTOS DE BIOMEDIDAS LTDA',cnpj:'33.987.595/0001-70',end1:'Avenida das Américas, 500 Bloco 2 – Sala 217/118',end2:'Barra da Tijuca, Rio de Janeiro – RJ',logo:'assets/biomed-logo.jpg',foot:'assets/biomed-rodape.jpg',lr:130/1169,fr:114/1170,
+  cat:[['Gerador de funções, marca Minipa, modelo MFG-4205C Nº série 949377','3012969/2026'],['Multímetro Digital, marca Minipa, modelo ET-2042A Nº série 862461','1012969/2026'],['Osciloscópio Digital, marca Minipa, modelo MVB-DSO Nº série 829230','2012969/2026'],['Termohigrômetro, marca Minipa, modelo MT-242A, Nº série 1905737','0462-2026']]},
+ eletromed:{nome:'Eletromed',razao:'ELETROMED ELETRÔNICA MÉDICA LTDA',cnpj:'30.707.210/0001-85',end1:'Avenida das Américas, 500 Bloco 2 – Sala 213',end2:'Barra da Tijuca, Rio de Janeiro – RJ',logo:'assets/eletromed-logo.jpg',foot:'assets/eletromed-rodape.jpg',lr:208/1295,fr:176/1298,
+  cat:[['Gerador de funções, marca ICEL, modelo GV-2010 Nº série GV-20101849137','2012149/2026'],['Termo-higrômetro, marca Minipa, modelo MT-242A Nº série 1482549','4226/2025']]}
+};
+const PEOPLE={exec:[['João Victor','CRT RJ 154.039.467-05'],['André Laurindo','CRT RJ 175.679.747-11']],resp:[['Denis Vasconcelos','CREA 200285994-9']]};
+
+/* ---------- Medições por canal (EEG) ---------- */
+const BASE=['PG1','FP1','F3','C3','P3','O1','F7','T3','T5','T1','A1','PG2','FP2','F4','C4','P4','O2','F8','T4','T6','T2','A2','FZ','CZ','PZ'];
+const X7=['X1','X2','X3','X4','X5','X6','X7'],X4=['X1','X2','X3','X4'];
+const r3=x=>Math.round(x*1000)/1000;
+const EEGT={};
+[{k:'noise',n:'Ruído',t:'Ruído do amplificador',h:'Verificação de ruídos no amplificador',u:'µVpp',ch:[...BASE,...X7],tol:()=>'≤ 1,5',ok:v=>v<=1.5,note:'Condição normal: ruído do amplificador menor que 1,5 µVp-p.',nota:'a condição normal de ruído do amplificador é ser menor que 1,5 µVp-p.',cols:['Entrada/eletrodo','Medida de ruído (µVp-p)','Condição']},
+ ...[2,5,10,20,50].map(r=>({k:'imp'+r,n:r+' kΩ',t:`Impedância ${r},0 kΩ`,h:`Impedância de ${r},0 kΩ`,u:'kΩ',ch:[...BASE,...X4,'Z'],tol:()=>`${f(r3(r*.9))}–${f(r3(r*1.1))}`,ptol:()=>'± 10%',ok:v=>v>=r3(r*.9)&&v<=r3(r*1.1),note:`Tolerância ±10% sobre ${r},0 kΩ.`,cols:['Entrada/eletrodo','Tolerância','Medida da impedância (kΩ)','Condição']})),
+ {k:'dif',n:'Modo diferencial',t:'Circuito de entrada · modo diferencial',h:'Modo diferencial',u:'µV/mm',ch:[...BASE,...X7],tol:c=>c==='C3'||c==='C4'?'= 0':'47,5–52,5',ptol:c=>c==='C3'||c==='C4'?'0 V':'50 µV/mm (±5%)',ok:(v,c)=>c==='C3'||c==='C4'?v===0:v>=47.5&&v<=52.5,note:'Método: aplicação de 500 mV na entrada; a saída deve ser 1/1000 do valor de entrada (50 µV/mm ±5%). C3 e C4 esperam 0.',method:'Aplicação de 500mV na entrada, para verificação de saída ser igual a 1/1000 do valor da entrada.',cols:['Entrada/eletrodo','Valor padrão','Medida da amplitude (µV/mm)','Condição']},
+ {k:'cm',n:'Modo comum',t:'Circuito de entrada · modo comum',h:'Modo comum',u:'µV/mm',ch:[...BASE,...X7],tol:c=>c[0]==='X'?'≤ 50':'≤ 26',ptol:c=>c[0]==='X'?'≤ 50 µV/mm':'≤ 26 µV/mm',ok:(v,c)=>v<=(c[0]==='X'?50:26),note:'Método: aplicação de 5 V (60 Hz) na entrada.',method:'Aplicação 5 VOLTS (60Hz) na entrada.',cols:['Entrada/eletrodo','Valor padrão','Medida da amplitude (µV/mm)','Condição']}
+].forEach(t=>EEGT[t.k]=t);
+
+/* ---------- Itens de verificação ---------- */
+const it=(l,o,x)=>({l,o,x});
+const FIS={k:'fis',t:'Integridade física do equipamento',items:[it('Painéis','Íntegros'),it('Teclas','Íntegras'),it('Cabos','Íntegros'),it('Eletrodos','Íntegros'),it('Conexões','Íntegras'),it('Cabo força','Íntegro'),it('Equipamentos acoplados','Íntegros'),it('Limpeza interna e externa do equipamento','Realizada','Não realizada'),it('Sistemas de segurança (terra)','Íntegros')],obs:'OBS',obsAt:8};
+const CFG={k:'cfg',t:'Verificações e configurações do equipamento',items:[it('AC/Filter 60Hz','Ok'),it('Data/Hora com ajustes, se necessário','Ajustadas')]};
+const S={ini:'Sistema inicializa corretamente',pai:'Painel de operação funciona corretamente',mou:'Mouse funciona corretamente',mon:'Monitor funciona corretamente',tec:'Teclado funciona corretamente',imp:'Sistema imprime corretamente',aju:'Ajustes medidas de exame e ajustes do sistema são salvos corretamente',hd:'Verificação de Hard disk com testes de seções',sw:'Verificação operacional do software de aquisição e revisão de exames',fmon:'Função MONITOR (exame) funciona corretamente',fstim:'Função STIM/SWEEP funciona corretamente',fana:'Função ANALYSIS funciona corretamente',temp:'Medida de temperatura (exame) é correta',ped:'Pedais funcionam corretamente',vol:'Ajustes de volume funcionam corretamente'};
+const ops=keys=>({k:'op',t:'Testes de operação',items:[it('Power On – Existência de código de erro?','Sem erros','Com erro'),...keys.split(' ').map(k=>it(S[k],'Sim','Não'))],obs:'Descrição do erro',obsAt:1});
+const OP_EEG=ops('ini pai mou mon tec imp aju hd sw'),OP_9400=ops('ini pai mou mon tec imp aju fmon fstim fana ped hd vol'),OP_9200=ops('ini pai mou mon imp aju fmon fstim fana temp ped hd vol'),OP_9600=ops('ini pai mou mon imp aju fmon fstim fana ped hd vol');
+const AMP_EEG={k:'amp',t:'Verificação de canais amplificadores',sub:'Medida da sensibilidade de amplificadores com sinal de calibração interna do equipamento.',items:[2,10,50,100].map(v=>it(`Com sinal de ${v} µV`,`${v} µV`))};
+const EST={k:'est',t:'Testes de estimulações',items:['auditivo','elétrico','visual'].map(s=>it(`Estímulo ${s} é gerado corretamente`,'Sim','Não'))};
+const SENS={k:'sens',t:'Sensibilidade dos amplificadores (Placa J.BOX)',sub:'Medida da sensibilidade de amplificadores (Placa J.BOX) com sinal de calibração interna do equipamento.',items:[it('Com sinal de 10 mV','10 mV'),it('Com sinal de 10 µV','10 µV')]};
+
+/* ---------- Ajustes (MEB) ---------- */
+const R=(l,std,lo,hi,u,vr)=>({l,std,lo,hi,u,vr});
+const pct=(b,p)=>[r3(b*(1-p/100)),r3(b*(1+p/100))];
+const GAIN={k:'gain',t:'Ajuste de ganho (sensibilidade)',cols:['Amplificador (canal)','Resistor variável da placa J.BOX AMP','Medida padrão (divisões)','Valor medido/ajustado *'],rows:[['CANAL1','VR041'],['CANAL2','VR042'],['CANAL3','VR051 (só em 4 canais)'],['CANAL4','VR052 (só em 4 canais)']].map(([l,vr])=>R(l,'6 ± 0,3 DIV',5.7,6.3,'DIV',vr)),note:'* Valor ajustado caso necessário.',obs:1};
+const AUD=(b,u,pe,pm,w)=>{const bt=f(b)+(u==='V'?' Volts':' mV');return{k:'aud',t:'Ajuste de estimulação auditiva',cols:['Intensidade de estímulo auditivo','Resistor variável','Medida padrão e desvio','Valor medido/ajustado *'],rows:[R('ESTÍMULO',`${bt} ± ${pe} %`,...pct(b,pe),u,'VR201'),R('MASCARAMENTO',`${bt} ± ${pm} %`,...pct(b,pm),u,'VR202')],note:`Necessário 02 x resistores de 10 ohm/${w}. * Valor ajustado caso necessário.`}};
+const ELE=(rows,n)=>({k:'ele',t:'Ajuste de estimulação elétrica',cols:['Intensidade de estímulo elétrico','Medida padrão','Valor medido'],rows:rows.map(([l,v])=>R(l,`${v} mA ± 5%`,...pct(v,5),'mA')),note:`Necessário ${n} x resistor de 1 K ohm.`});
+const VIS=v=>({k:'vis',t:'Ajuste de estimulação visual',cols:['Intensidade de estímulo','Medida padrão','Valor medido'],rows:['LADO DIREITO','LADO ESQUERDO'].map(l=>R(l,`${f(v)} Volts ± 10%`,...pct(v,10),'V')),note:'Necessário 01 x resistor de 1 K ohm.'});
+const E3=[['ESTÍMULO',10],['ESTÍMULO',20],['ESTÍMULO',100]],SOM=[['SOMATO 1',10],['SOMATO 2',10],['SOMATO 1',50],['SOMATO 2',50],['SOMATO 1',100],['SOMATO 2',100]];
+
+/* ---------- Modelos de relatório ---------- */
+const EEG=[{c:FIS},{c:CFG},{c:OP_EEG},{c:AMP_EEG},{t:'noise'},{g:'Verificação de medida de impedância',ch:['imp2','imp5','imp10','imp20','imp50'].map(t=>({t})),page:1},{g:'Verificação do circuito de entrada de sinal EEG',ch:[{t:'dif'},{t:'cm'}],page:1}];
+const MEB=(op,aud,ele,vis)=>[{c:FIS},{c:CFG},{c:op},{c:EST},{g:'Verificação e ajustes de amplificadores',ch:[{c:SENS},...(aud?[{a:GAIN}]:[])]},...(aud?[{g:'Ajustes de estimulações',ch:[{a:aud},{a:ele},{a:vis}]}]:[])];
+const MODELS={
+ 'EEG-1200':{modelo:'EEG-1200',equip:'Eletroencefalógrafo',secs:EEG},
+ 'EEG-9100':{modelo:'EEG-9100J',equip:'Eletroencefalógrafo',secs:EEG},
+ 'EEG-9200':{modelo:'EEG-9200',equip:'Eletroencefalógrafo',secs:EEG},
+ 'MEB-9600':{modelo:'MEB-9600',equip:'Eletroneuromiógrafo',secs:MEB(OP_9600,AUD(633,'mV',20,40,'2W'),ELE(E3,'02'),VIS(22.5))},
+ 'MEB-9400':{modelo:'MEB-9400K',equip:'Eletroneuromiógrafo',secs:MEB(OP_9400,AUD(6.33,'V',18,77,'1W'),ELE(E3,'01'),VIS(22.5))},
+ 'MEB-9200':{modelo:'MEB-9200K',equip:'Eletroneuromiógrafo',secs:MEB(OP_9200,AUD(6.33,'V',18,77,'2W'),ELE(SOM,'02'),VIS(24))},
+ 'MEB-9100':{modelo:'MEB-9100',equip:'Eletroneuromiógrafo',secs:MEB(OP_9200,AUD(6.33,'V',18,77,'2W'),ELE(SOM,'02'),VIS(24))},
+ 'MEB-2300':{modelo:'MEB-2300K',equip:'Eletromiógrafo / Potencial Evocado',secs:MEB(OP_9200)}
+};
+const MKEYS=Object.keys(MODELS);
+const model=r=>MODELS[r?.tipo]||MODELS['EEG-1200'];
+function flat(r){const o={chk:[],tests:[],adj:[]};const w=a=>a.forEach(s=>{if(s.c)o.chk.push(s.c);if(s.t)o.tests.push(EEGT[s.t]);if(s.a)o.adj.push(s.a);if(s.g)w(s.ch)});w(model(r).secs);return o}
+const ID=[['reg','Reg. Nº'],['cliente','Cliente','wide'],['doc','CPF / CNPJ'],['cep','CEP'],['endereco','Endereço','wide'],['equipamento','Equipamento verificado'],['marca','Marca'],['modelo','Modelo'],['software','Versão software'],['serie','Nº de série'],['data','Data da verificação','','date']];
+const AMB=[['temp','Temperatura ambiente','Ex.: 22,3 ºC'],['umid','Umidade relativa do ar','Ex.: 51%'],['tensao','Tensão do equipamento','Ex.: 110 Volts']];
+const okTxt=it=>it.o,failTxt=it=>it.x||'Não conforme';
+
+/* ---------- Estado e avaliação ---------- */
+let reports=[],cur=null,curTest='noise',mode='wait',saving=false,again=false,timer=null;
+function blank(tipo='EEG-1200',empresa='biomed'){const M=MODELS[tipo];return{id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),tipo,status:'rascunho',createdAt:Date.now(),updatedAt:Date.now(),
+ id_:{empresa,equipamento:M.equip,marca:'Nihon Kohden',modelo:M.modelo,data:today()},amb:{},chk:{},obs:{},m:{},adj:{},equip:CO[empresa].cat.map(([d,c])=>({d,c})),sig:{exec:{},resp:{nome:PEOPLE.resp[0][0],reg:PEOPLE.resp[0][1]}},fim:{proxima:nextDue(today()),conclusao:''}}}
+const co=r=>CO[r?.id_?.empresa]||CO.biomed;
+function evalTest(t,r){let ok=0,fail=0,pend=0;const out={};for(const c of t.ch){const v=num(r.m?.[t.k]?.[c]);let s=null;if(v===null)pend++;else if(v==='na')s='na';else if(isNaN(v)||!t.ok(v,c)){s='fail';fail++}else{s='ok';ok++}out[c]=s}return{ok,fail,pend,out}}
+function evalAdj(a,r){let fail=0,pend=0;const out=a.rows.map((row,i)=>{const v=num(r.adj?.[a.k]?.[i]);if(v===null){pend++;return null}if(v==='na')return'na';if(isNaN(v)||v<row.lo||v>row.hi){fail++;return'fail'}return'ok'});return{fail,pend,out}}
+function evalChk(g,r){let fail=0,pend=0;g.items.forEach((_,i)=>{const v=r.chk?.[g.k+i];if(!v)pend++;else if(v==='fail')fail++});return{fail,pend}}
+function verdict(r){let fail=0,pend=0,tot=0;const bad=[],F=flat(r);
+ for(const g of F.chk){const e=evalChk(g,r);fail+=e.fail;pend+=e.pend;tot+=g.items.length;g.items.forEach((x,i)=>{if(r.chk?.[g.k+i]==='fail')bad.push({sec:'s-'+g.k,l:g.t+' · '+x.l})})}
+ for(const t of F.tests){const e=evalTest(t,r);fail+=e.fail;pend+=e.pend;tot+=t.ch.length;for(const c of t.ch)if(e.out[c]==='fail')bad.push({test:t.k,c,l:t.n+' · '+c})}
+ for(const a of F.adj){const e=evalAdj(a,r);fail+=e.fail;pend+=e.pend;tot+=a.rows.length;e.out.forEach((s,i)=>{if(s==='fail')bad.push({sec:'s-adj',l:a.t.replace('Ajuste de ','')+' · '+a.rows[i].l})})}
+ return{fail,pend,tot,bad,v:fail?'Reprovado':pend?'Em andamento':'Aprovado'}}
+const signedCount=r=>['exec','resp'].filter(k=>r.sig?.[k]?.img).length;
+function stLabel(r){if(r.status==='concluido')return['Concluído','t-ok'];const v=verdict(r);if(!v.pend&&signedCount(r)<2)return['Aguardando assinatura','t-warn'];if(!v.pend)return['Pronto para concluir','t-warn'];return['Rascunho','t-mut']}
+
+/* ---------- Armazenamento neste navegador (IndexedDB) ---------- */
+let idb=null;
+function setSync(t){$('#sync').textContent=t}
+function openIDB(){return new Promise((ok,no)=>{const r=indexedDB.open('laudos',1);r.onupgradeneeded=()=>r.result.createObjectStore('reports',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+const store=m=>idb.transaction('reports',m).objectStore('reports');
+const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function initStore(){try{idb=await openIDB();reports=await req(store('readonly').getAll());setSync('Salvo neste navegador');try{navigator.storage?.persist?.()}catch{}}catch(e){setSync('Este navegador não permite salvar')}mode='local';renderList();backupUI()}
+async function saveRep(rep){if(!idb)throw new Error('este navegador não permite salvar');await req(store('readwrite').put(rep))}
+async function removeRep(id){await req(store('readwrite').delete(id))}
+async function getFull(id){const r=await req(store('readonly').get(id));return r?JSON.parse(JSON.stringify(r)):null}
+const canDelete=()=>true;
+async function whoSigns(){return{by:'',byName:''}}
+function backupUI(){if($('#bBak'))return;
+ const n=document.createElement('p');n.className='bnote';n.innerHTML='Os relatórios ficam guardados <strong>só neste navegador, neste computador</strong>. Use <strong>Backup</strong> com frequência e <strong>Restaurar</strong> para levar os relatórios a outro computador.';$('#list').before(n);
+ const b=document.createElement('button');b.className='btn';b.id='bBak';b.textContent='Backup';$('#bNew').before(b);
+ const r=document.createElement('label');r.className='btn';r.id='bRest';r.innerHTML='Restaurar<input type="file" accept=".json,application/json" hidden>';$('#bNew').before(r);
+ b.onclick=async()=>{const all=await req(store('readonly').getAll());await save(`backup-laudos-${today()}.json`,new Blob([JSON.stringify(all)],{type:'application/json'}));toast(all.length===1?'1 relatório no backup.':all.length+' relatórios no backup.')};
+ r.querySelector('input').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const arr=JSON.parse(await f.text());const list=Array.isArray(arr)?arr.map(x=>x.dados?{...x.dados,id:x.id}:x):[];let n2=0;
+  for(const x of list){if(!x||typeof x.id!=='string'||!/^[a-z0-9]{4,40}$/.test(x.id))continue;const old=await req(store('readonly').get(x.id));if(!old||(x.updatedAt||0)>=(old.updatedAt||0)){await req(store('readwrite').put(x));n2++}}
+  reports=await req(store('readonly').getAll());renderList();toast(n2===1?'1 relatório restaurado.':n2+' relatórios restaurados.')}catch(err){toast('Arquivo de backup inválido.')}}}
+
+
+function upsert(rep){const i=reports.findIndex(r=>r.id===rep.id);if(i<0)reports.push(rep);else reports[i]=rep}
+async function persist(){
+ if(!cur)return;if(saving){again=true;return}saving=true;$('#saveSt').textContent='Salvando…';
+ const copy=JSON.parse(JSON.stringify(cur));
+ try{await saveRep(copy);upsert(copy);$('#saveSt').textContent='Salvo às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
+ catch(e){$('#saveSt').textContent=e.message==='auth'?'Entre de novo para salvar':'Não foi possível salvar: '+(e.message||'erro')}
+ saving=false;if(again){again=false;persist()}
+}
+function touch(){cur.updatedAt=Date.now();clearTimeout(timer);$('#saveSt').textContent='Alterações não salvas';timer=setTimeout(persist,1200)}
+
+/* ---------- Lista ---------- */
+const serKey=r=>(r.id_?.serie||'').trim().toUpperCase()||r.id;
+function latestBySerial(){const m={};for(const r of reports){if(r.status!=='concluido')continue;const k=serKey(r);if(!m[k]||(r.id_?.data||'')>(m[k].id_?.data||''))m[k]=r}return m}
+function dueTag(r,latest){if(r.status!=='concluido'){const[l,c]=stLabel(r);return`<span class="tag ${c}">${l}</span>`}if(latest[serKey(r)]!==r)return'<span class="tag t-mut">Substituído</span>';const d=daysTo(r.fim?.proxima);if(d===null)return'<span class="tag t-mut">Sem data</span>';if(d<0)return`<span class="tag t-bad">Vencida há ${-d} d</span>`;if(d<=30)return`<span class="tag t-warn">Vence em ${d} d</span>`;return'<span class="tag t-ok">Em dia</span>'}
+function renderList(){
+ const latest=latestBySerial(),L=Object.values(latest);
+ const venc=L.filter(r=>(daysTo(r.fim?.proxima)??1)<0).length,av=L.filter(r=>{const d=daysTo(r.fim?.proxima);return d!==null&&d>=0&&d<=30}).length,ag=reports.filter(r=>stLabel(r)[0]==='Aguardando assinatura').length,ras=reports.filter(r=>stLabel(r)[0]==='Rascunho').length;
+ $('#stats').innerHTML=`<div class="stat"><b>${L.length}</b><span>Equipamentos calibrados</span></div><div class="stat ${venc?'bad':''}"><b>${venc}</b><span>Calibrações vencidas</span></div><div class="stat ${av?'warn':''}"><b>${av}</b><span>Vencem em 30 dias</span></div><div class="stat ${ag?'warn':''}"><b>${ag}</b><span>Aguardando assinatura</span></div><div class="stat"><b>${ras}</b><span>Rascunhos</span></div>`;
+ if(mode==='wait'){$('#list').innerHTML='<p class="muted">Carregando relatórios…</p>';return}
+ const q=norm($('#q').value);
+ const rows=reports.filter(r=>!q||norm([r.id_?.cliente,r.id_?.serie,r.id_?.reg,r.tipo,r.id_?.modelo,r.sig?.exec?.nome].join(' ')).includes(q)).sort((a,b)=>(b.id_?.data||'').localeCompare(a.id_?.data||'')||b.updatedAt-a.updatedAt);
+ if(!reports.length){$('#list').innerHTML='<div class="empty"><h2>Nenhum relatório ainda</h2><p class="muted">Crie um relatório ou importe uma planilha CSV acima. Ele fica salvo aqui com a data da próxima calibração.</p><button class="btn pri" data-a="new">Novo relatório</button></div>';return}
+ if(!rows.length){$('#list').innerHTML='<p class="muted">Nada encontrado para essa busca.</p>';return}
+ $('#list').innerHTML=`<table class="list stack"><thead><tr><th>Data</th><th>Reg. Nº</th><th>Modelo</th><th>Empresa</th><th>Cliente</th><th>Nº de série</th><th>Situação / próxima calibração</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr class="open" data-id="${esc(r.id)}"><td>${brDate(r.id_?.data)}</td><td>${esc(r.id_?.reg||'—')}</td><td>${esc(r.id_?.modelo||r.tipo||'EEG-1200')}</td><td>${co(r).nome}</td><td>${esc(r.id_?.cliente||'Sem cliente')}</td><td>${esc(r.id_?.serie||'—')}</td><td>${r.status==='concluido'?brDate(r.fim?.proxima)+' ':''}${dueTag(r,latest)}${r.src?' <span class="tag t-mut">Planilha</span>':''}</td><td><div class="acts"><button data-a="dup" data-id="${esc(r.id)}">Nova calibração</button>${canDelete()?`<button data-a="del" data-id="${esc(r.id)}">Excluir</button>`:''}</div></td></tr>`).join('')}</tbody></table>`;
+}
+$('#list').addEventListener('click',e=>{const b=e.target.closest('button');if(b){e.stopPropagation();const r=reports.find(x=>x.id===b.dataset.id);
+ if(b.dataset.a==='new')newDlg();
+ if(b.dataset.a==='dup'&&r){const n=blank(r.tipo||'EEG-1200',r.id_?.empresa||'biomed');for(const k of['cliente','doc','endereco','cep','equipamento','marca','modelo','software','serie'])if(r.id_?.[k])n.id_[k]=r.id_[k];if(r.equip?.length)n.equip=JSON.parse(JSON.stringify(r.equip));for(const k of['exec','resp'])if(r.sig?.[k]?.nome)n.sig[k]={nome:r.sig[k].nome,reg:r.sig[k].reg||''};open(n,true)}
+ if(b.dataset.a==='del'&&r)confirmDlg('Excluir relatório?',`O relatório ${r.id_?.reg||''} de ${r.id_?.cliente||'sem cliente'} (${brDate(r.id_?.data)}) será apagado para todos. Isso não pode ser desfeito.`,'Excluir',async()=>{try{await removeRep(r.id);reports=reports.filter(x=>x.id!==r.id);renderList()}catch(err){if(err.message!=='auth')toast(err.message)}},true);return}
+ const tr=e.target.closest('tr.open');if(tr)openId(tr.dataset.id)});
+async function openId(id){try{const r=await getFull(id);if(r)open(r)}catch(err){if(err.message!=='auth')toast(err.message)}}
+$('#q').addEventListener('input',renderList);
+$('#bNew').addEventListener('click',()=>newDlg());
+
+/* ---------- Diálogos ---------- */
+let dlgFn=null;
+function confirmDlg(title,text,ok,fn,danger){dlgFn=fn;$('#modal').innerHTML=`<div class="modal" role="dialog" aria-modal="true"><div><h3>${esc(title)}</h3><p>${esc(text)}</p><div class="tools"><button class="btn" data-m="no">Cancelar</button><button class="btn pri" data-m="yes" ${danger?'style="background:var(--bad);border-color:var(--bad)"':''}>${esc(ok)}</button></div></div></div>`;$('#modal [data-m=no]').focus()}
+$('#modal').addEventListener('click',e=>{const nb=e.target.closest('[data-nco]');if(nb){document.querySelectorAll('[data-nco]').forEach(x=>x.setAttribute('aria-pressed',x===nb));return}
+ const g2=e.target.closest('[data-go2]');if(g2){$('#modal').innerHTML='';openId(g2.dataset.go2);return}
+ const m=e.target.dataset.m;if(!m&&!e.target.classList.contains('modal'))return;
+ if(m==='new'){const t=$('#nTipo').value,c=document.querySelector('[data-nco][aria-pressed=true]')?.dataset.nco||'biomed';$('#modal').innerHTML='';open(blank(t,c),true);return}
+ const fn=m==='yes'?dlgFn:null;dlgFn=null;$('#modal').innerHTML='';if(fn)fn()});
+const modelOpts=sel=>MKEYS.map(k=>`<option value="${k}" ${k===sel?'selected':''}>${k}</option>`).join('');
+function newDlg(){dlgFn=null;$('#modal').innerHTML=`<div class="modal" role="dialog" aria-modal="true"><div><h3>Novo relatório</h3><p class="muted" style="margin-top:0">Escolha o modelo do equipamento e a empresa que emite o relatório.</p><label class="fl">Modelo do relatório<select id="nTipo">${modelOpts($('#impMod')?.value||'EEG-1200')}</select></label><div class="co sm">${Object.entries(CO).map(([k,c],i)=>`<button type="button" data-nco="${k}" aria-pressed="${i===0}"><img src="${c.logo}" alt="${c.nome}"></button>`).join('')}</div><div class="tools"><button class="btn" data-m="no">Cancelar</button><button class="btn pri" data-m="new">Criar relatório</button></div></div></div>`;$('#nTipo').focus()}
+let tt;function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,4000)}
+
+/* ---------- Navegação ---------- */
+function show(v){const ed=v==='edit';$('#vList').hidden=ed;$('#vEdit').hidden=!ed;$('#dock').hidden=!ed;$('#tabList').setAttribute('aria-selected',!ed);$('#tabEdit').setAttribute('aria-selected',ed);if(!ed&&cur&&timer){clearTimeout(timer);timer=null;persist()}window.scrollTo(0,0)}
+$('#tabList').addEventListener('click',()=>show('list'));
+$('#tabEdit').addEventListener('click',()=>cur&&show('edit'));
+function open(r,isNew){cur=r;r.tipo=MODELS[r.tipo]?r.tipo:'EEG-1200';for(const k of['m','chk','obs','amb','fim','id_','sig','adj'])r[k]=r[k]||{};r.equip=r.equip||[];r.sig.exec=r.sig.exec||{};r.sig.resp=r.sig.resp||{};r.id_.empresa=r.id_.empresa||'biomed';
+ if(r.id_.tecnico&&!r.sig.exec.nome)r.sig.exec.nome=r.id_.tecnico;
+ const F=flat(r);curTest=F.tests[0]?.k||'';$('#tabEdit').disabled=false;$('#saveSt').textContent=isNew?'Novo relatório — ainda não salvo':'Salvo';renderForm();show('edit')}
+
+/* ---------- Editor ---------- */
+function secList(){const F=flat(cur);return[['s-id','Identificação'],...F.chk.map(g=>['s-'+g.k,g.t.replace(' do equipamento','')]),...(F.tests.length?[['s-med','Medições por canal']]:[]),...(F.adj.length?[['s-adj','Ajustes de ganho e estimulações']]:[]),['s-amb','Condições ambientais'],['s-eq','Equipamentos utilizados'],['s-fim','Conclusão e assinaturas']]}
+function fld([k,l,cls,type],obj,ph){return`<label class="${cls||''}">${l}<input data-p="${obj}.${k}" type="${type||'text'}" value="${esc(cur[obj]?.[k]??'')}" ${ph?`placeholder="${esc(ph)}"`:''}></label>`}
+function segBtns(path,val,x){const o=[['ok',okTxt(x)],['fail',failTxt(x)],['na','N.A.']];return`<div class="seg" role="group">${o.map(([v,l])=>`<button type="button" class="${v}" data-seg="${path}" data-v="${v}" aria-pressed="${val===v}">${l}</button>`).join('')}</div>`}
+function catalog(){const seen=new Set(cur.equip.map(e=>e.d)),out=[];const add=(d,c)=>{if(d&&!seen.has(d)){seen.add(d);out.push([d,c])}};
+ co(cur).cat.forEach(([d,c])=>add(d,c));for(const r of reports)if(r.id_?.empresa===cur.id_.empresa)(r.equip||[]).forEach(e=>add(e.d,e.c));for(const k in CO)CO[k].cat.forEach(([d,c])=>add(d,c));return out}
+function sigCard(k,title){const s=cur.sig[k]||{},ok=typeof s.img==='string'&&s.img.startsWith('data:image/png;base64,');
+ return`<div class="sig"><h3>${title}</h3><div class="fields"><label>Nome<input data-p="sig.${k}.nome" list="${k==='exec'?'dlExec':'dlResp'}" value="${esc(s.nome||'')}"></label><label>Registro (CRT / CREA)<input data-p="sig.${k}.reg" value="${esc(s.reg||'')}"></label></div>
+ ${ok?`<div class="signed"><img src="${esc(s.img)}" alt="Assinatura de ${esc(s.nome||'')}"></div><span class="stamp">Assinado eletronicamente em ${stampTxt(s.at)}${s.byName?' · '+esc(s.byName):''}</span><div class="tools" style="margin:0"><button class="btn gh" data-unsign="${k}">Refazer assinatura</button></div>`
+ :`<div class="pad"><canvas id="pad-${k}" width="600" height="180"></canvas><span>Assine aqui com o dedo, a caneta ou o mouse</span></div><div class="tools" style="margin:0"><button class="btn" data-clr="${k}">Limpar</button><button class="btn pri" data-sign="${k}">Confirmar assinatura</button></div>`}</div>`}
+function renderForm(){
+ const done=cur.status==='concluido',F=flat(cur);
+ $('#form').innerHTML=
+ `<section class="sec" id="s-id"><h2>Identificação</h2><p class="sub">Modelo do equipamento e empresa que emite o relatório. O logotipo, o rodapé e as informações gerais do PDF seguem essa escolha.</p>
+  <div class="fields" style="margin-bottom:14px"><label>Modelo do relatório<select data-tipo>${modelOpts(cur.tipo)}</select></label></div>
+  <div class="co" role="group" aria-label="Empresa">${Object.entries(CO).map(([k,c])=>`<button type="button" data-co="${k}" aria-pressed="${cur.id_.empresa===k}"><img src="${c.logo}" alt="${c.nome}"><small>${c.razao} · CNPJ ${c.cnpj}</small></button>`).join('')}</div>
+  ${cur.src?`<p class="srcf">Criado a partir da planilha <strong>${esc(cur.src.nome)}</strong> em ${stampTxt(cur.src.em)}. <button class="lnk" id="bSrc">Baixar planilha</button></p>`:''}
+  <div class="fields">${ID.map(x=>fld(x,'id_',x[0]==='reg'?'Ex.: 01170/2026':'')).join('')}</div></section>`+
+ F.chk.map(g=>`<section class="sec" id="s-${g.k}"><h2>${g.t}</h2><p class="sub">${g.sub||'Marque a condição de cada item.'}</p><div class="chk">${g.items.map((x,i)=>`<div class="ci"><span>${String.fromCharCode(97+i)}) ${x.l}</span>${segBtns('chk.'+g.k+i,cur.chk[g.k+i],x)}</div>`).join('')}</div><button class="allok" data-all="${g.k}">Marcar todos como “${g.items[0].o==='Sem erros'?'Sim / Sem erros':g.items.length>1&&g.items[0].o!==g.items[1].o&&/\d/.test(g.items[0].o)?'medido':g.items[0].o}”</button>${g.obs?`<label class="obs">${g.obs}<textarea data-p="obs.${g.k}">${esc(cur.obs[g.k]||'')}</textarea></label>`:''}</section>`).join('')+
+ (F.tests.length?`<section class="sec" id="s-med"><h2>Medições por canal</h2><p class="sub">Ruído, impedâncias, modo diferencial e modo comum. Digite “-” quando a entrada não se aplica.</p><div class="ttabs" id="ttabs" role="tablist"></div><div id="tbody"></div></section>`:'')+
+ (F.adj.length?`<section class="sec" id="s-adj"><h2>Ajustes de ganho e estimulações</h2><p class="sub">Digite o valor medido ou ajustado, só o número. Use “-” quando não se aplica (por exemplo, canais 3 e 4 em aparelhos de 2 canais).</p>${F.adj.map(a=>`<div class="adj"><h3>${a.t}</h3><div class="grid ag">${a.rows.map((row,i)=>`<div class="cell" id="a-${a.k}-${i}"><label for="ai-${a.k}-${i}">${row.l}${row.vr?` <small>${esc(row.vr)}</small>`:''}</label><small class="std">Padrão: ${row.std}</small><div class="uin"><input id="ai-${a.k}-${i}" inputmode="decimal" autocomplete="off" data-adj="${a.k}" data-i="${i}" value="${esc(cur.adj[a.k]?.[i]??'')}"><span>${row.u}</span></div><em></em></div>`).join('')}</div><p class="note">${a.note}</p>${a.obs?`<label class="obs">OBS<textarea data-p="obs.${a.k}" placeholder="Ex.: Canais 1 e 2 apresentam deslocamento de linha de base">${esc(cur.obs[a.k]||'')}</textarea></label>`:''}</div>`).join('')}</section>`:'')+
+ `<section class="sec" id="s-amb"><h2>Condições ambientais</h2><p class="sub">Condições no momento da verificação. Se ficar em branco, a seção não aparece no PDF.</p><div class="fields">${AMB.map(([k,l,ph])=>fld([k,l],'amb',ph)).join('')}</div></section>`+
+ `<section class="sec" id="s-eq"><h2>Equipamentos utilizados no serviço</h2><p class="sub">Instrumentos de medição e seus certificados de calibração.</p><div class="eq" id="eqList"></div><div class="cat" id="eqCat"></div><div class="tools"><button class="btn" id="bEqAdd">Adicionar instrumento</button></div></section>`+
+ `<section class="sec" id="s-fim"><h2>Conclusão e assinaturas</h2><p class="sub">As informações gerais da empresa responsável entram no PDF automaticamente.</p><div class="fields"><label>Data recomendada para nova verificação/calibração<input type="date" data-p="fim.proxima" value="${esc(cur.fim.proxima||'')}"></label><label class="wide">Parecer técnico (opcional)<textarea data-p="fim.conclusao" placeholder="Ex.: equipamento apto para uso clínico.">${esc(cur.fim.conclusao||'')}</textarea></label></div>
+  <div class="sigs" id="sigs"></div></section>`;
+ $('#bDone').textContent=done?'Reabrir como rascunho':'Concluir relatório';
+ renderEq();renderSigs();if(F.tests.length)renderTest();refresh();fillLists();
+}
+function fillLists(){const g=k=>{const m=new Map(PEOPLE[k].map(p=>[p[0],p[1]]));for(const r of reports){const s=r.sig?.[k];if(s?.nome&&!m.has(s.nome))m.set(s.nome,s.reg||'')}return m};
+ for(const[k,id]of[['exec','#dlExec'],['resp','#dlResp']]){const m=g(k);$(id).innerHTML=[...m.keys()].map(n=>`<option value="${esc(n)}">`).join('')}}
+function personReg(k,name){for(const p of PEOPLE[k])if(p[0]===name)return p[1];for(const r of reports){const s=r.sig?.[k];if(s?.nome===name&&s.reg)return s.reg}return null}
+function renderEq(){
+ $('#eqList').innerHTML=cur.equip.length?cur.equip.map((e,i)=>`<div class="eqr"><label>Instrumento (descrição, marca, modelo, nº de série)<input data-eq="${i}" data-f="d" value="${esc(e.d||'')}"></label><label>Certificado de calibração Nº<input data-eq="${i}" data-f="c" value="${esc(e.c||'')}"></label><button class="x" data-eqdel="${i}" aria-label="Remover instrumento">×</button></div>`).join(''):'<p class="muted" style="margin:0">Nenhum instrumento. Se ficar vazio, a seção não aparece no PDF.</p>';
+ const c=catalog();$('#eqCat').innerHTML=c.map(([d],i)=>`<button data-cat="${i}">+ ${esc(d)}</button>`).join('');
+}
+function renderSigs(){$('#sigs').innerHTML=sigCard('exec','Técnico executor')+sigCard('resp','Responsável técnico');['exec','resp'].forEach(initPad)}
+const ink={};
+function initPad(k){const c=document.getElementById('pad-'+k);if(!c)return;const x=c.getContext('2d');ink[k]=false;x.lineWidth=2.6;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#0b1d3a';let on=false;
+ const pt=e=>{const b=c.getBoundingClientRect();return[(e.clientX-b.left)*c.width/b.width,(e.clientY-b.top)*c.height/b.height]};
+ c.addEventListener('pointerdown',e=>{e.preventDefault();on=true;c.setPointerCapture(e.pointerId);const[a,b]=pt(e);x.beginPath();x.moveTo(a,b);x.lineTo(a+.1,b+.1);x.stroke();ink[k]=true});
+ c.addEventListener('pointermove',e=>{if(!on)return;e.preventDefault();const[a,b]=pt(e);x.lineTo(a,b);x.stroke()});
+ const end=()=>{on=false};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end)}
+function renderTest(){
+ const t=EEGT[curTest],vals=cur.m[t.k]||{};
+ $('#tbody').innerHTML=`<div class="meas"><div class="head"><svg id="headSvg" viewBox="0 0 300 312" role="img" aria-label="Mapa dos eletrodos 10-20"></svg><div class="xch" id="xch"></div><div class="lg"><span style="--c:var(--ok)">Normal</span><span style="--c:var(--bad)">Anormal</span><span style="--c:var(--line)">Sem medida</span></div></div>
+ <div><div class="tinfo"><h3>${t.t}</h3><span class="muted">Unidade: ${t.u}</span></div><div class="grid">${t.ch.map(c=>`<div class="cell" id="c-${c}"><label for="i-${c}">${c}<small>${t.tol(c)}</small></label><input id="i-${c}" inputmode="decimal" autocomplete="off" data-m="${c}" value="${esc(vals[c]??'')}"><em></em></div>`).join('')}</div>
+ <p class="note">${t.note}</p><div class="tools"><button class="btn" id="bPaste">Colar coluna de valores</button><button class="btn gh" id="bClr">Limpar este teste</button></div><div id="pasteBox"></div></div></div>`;
+}
+const POS={FP1:[-31,-95],FP2:[31,-95],F7:[-81,-59],F3:[-40,-52],FZ:[0,-50],F4:[40,-52],F8:[81,-59],T1:[-110,-27],T2:[110,-27],T3:[-100,4],C3:[-50,2],CZ:[0,0],C4:[50,2],T4:[100,4],T5:[-81,61],P3:[-40,54],PZ:[0,50],P4:[40,54],T6:[81,61],O1:[-31,96],O2:[31,96],A1:[-136,22],A2:[136,22],PG1:[-34,-130],PG2:[34,-130]};
+const col=s=>s==='ok'?'var(--ok)':s==='fail'?'var(--bad)':s==='na'?'var(--mut)':'var(--soft)';
+function drawHead(t,e){
+ const cx=150,cy=172;let s=`<defs><radialGradient id="hg" cx=".5" cy=".38" r=".7"><stop offset="0" stop-color="var(--bg)"/><stop offset="1" stop-color="var(--soft)"/></radialGradient></defs>
+ <path d="M${cx-16} ${cy-118} L${cx} ${cy-142} L${cx+16} ${cy-118}" fill="url(#hg)" stroke="var(--mut)" stroke-width="1.5"/>
+ <ellipse cx="${cx-122}" cy="${cy+8}" rx="10" ry="26" fill="url(#hg)" stroke="var(--mut)" stroke-width="1.5"/><ellipse cx="${cx+122}" cy="${cy+8}" rx="10" ry="26" fill="url(#hg)" stroke="var(--mut)" stroke-width="1.5"/>
+ <circle cx="${cx}" cy="${cy}" r="120" fill="url(#hg)" stroke="var(--mut)" stroke-width="1.5"/>
+ <circle cx="${cx}" cy="${cy}" r="100" fill="none" stroke="var(--line)" stroke-dasharray="3 4"/><line x1="${cx}" y1="${cy-120}" x2="${cx}" y2="${cy+120}" stroke="var(--line)" stroke-dasharray="3 4"/><line x1="${cx-120}" y1="${cy}" x2="${cx+120}" y2="${cy}" stroke="var(--line)" stroke-dasharray="3 4"/>`;
+ for(const c of t.ch){const p=POS[c];if(!p)continue;const st=e.out[c];s+=`<g class="el" data-go="${c}"><circle cx="${cx+p[0]}" cy="${cy+p[1]}" r="13" fill="${col(st)}" stroke="${st?'none':'var(--mut)'}" stroke-width="1.2"/><text x="${cx+p[0]}" y="${cy+p[1]+3.5}" text-anchor="middle" font-size="9" font-weight="700" font-family="Literata,serif" fill="${st?'#fff':'var(--ink)'}">${c}</text></g>`}
+ $('#headSvg').innerHTML=s;
+ $('#xch').innerHTML=t.ch.filter(c=>!POS[c]).map(c=>{const st=e.out[c];return`<button class="tag ${st==='ok'?'t-ok':st==='fail'?'t-bad':'t-mut'}" data-go="${c}" style="border:0;min-height:30px">${c}</button>`}).join('');
+}
+function refresh(){
+ const v=verdict(cur),filled=v.tot-v.pend,c=co(cur),F=flat(cur),[sl]=stLabel(cur);
+ $('#verd').className='verd '+(v.v==='Aprovado'?'ok':v.v==='Reprovado'?'bad':'pend');
+ $('#verd').innerHTML=`<b>${v.v}</b><span><strong>${esc(cur.id_.modelo||cur.tipo)}</strong>${cur.id_.reg?' · Reg. Nº '+esc(cur.id_.reg):''} · ${filled} de ${v.tot} itens preenchidos · ${v.fail?`<strong style="color:var(--bad)">${v.fail} fora da tolerância</strong>`:'nenhum fora da tolerância'} · ${signedCount(cur)}/2 assinaturas · ${sl}<br><small class="muted">Este selo aparece só na tela; não vai para o PDF.</small></span><img class="lg" src="${c.logo}" alt="${c.nome}">${v.bad.length?`<div class="chips">${v.bad.slice(0,12).map(b=>`<button class="tag t-bad" ${b.test?`data-jt="${b.test}" data-jc="${b.c}"`:`data-js="${b.sec}"`}>${esc(b.l)}</button>`).join('')}${v.bad.length>12?`<span class="tag t-mut">+${v.bad.length-12}</span>`:''}</div>`:''}`;
+ $('#toc').innerHTML=secList().map(([id,l])=>{let s='';const g=F.chk.find(x=>'s-'+x.k===id);if(g){const e=evalChk(g,cur);s=e.fail?`<small class="bad">${e.fail} NC</small>`:`<small>${g.items.length-e.pend}/${g.items.length}</small>`}
+  if(id==='s-med'){let fl=0,pd=0,tt=0;for(const t of F.tests){const e=evalTest(t,cur);fl+=e.fail;pd+=e.pend;tt+=t.ch.length}s=fl?`<small class="bad">${fl} fora</small>`:`<small>${tt-pd}/${tt}</small>`}
+  if(id==='s-adj'){let fl=0,pd=0,tt=0;for(const a of F.adj){const e=evalAdj(a,cur);fl+=e.fail;pd+=e.pend;tt+=a.rows.length}s=fl?`<small class="bad">${fl} fora</small>`:`<small>${tt-pd}/${tt}</small>`}
+  if(id==='s-eq')s=`<small>${cur.equip.length}</small>`;if(id==='s-fim')s=`<small>${signedCount(cur)}/2</small>`;return`<button data-js="${id}">${l}${s}</button>`}).join('');
+ if(F.tests.length){$('#ttabs').innerHTML=F.tests.map(t=>{const e=evalTest(t,cur);return`<button role="tab" data-t="${t.k}" aria-selected="${t.k===curTest}">${t.n}${e.fail?`<i>${e.fail}</i>`:e.pend===0?' ✓':''}</button>`}).join('');
+  const t=EEGT[curTest],e=evalTest(t,cur);
+  for(const ch of t.ch){const el=document.getElementById('c-'+ch);if(!el)continue;el.className='cell '+(e.out[ch]||'');const raw=cur.m[t.k]?.[ch];el.querySelector('em').textContent=e.out[ch]==='ok'?'Normal':e.out[ch]==='na'?'N.A.':e.out[ch]==='fail'?(isNaN(num(raw))?'Valor inválido':'Anormal'):''}
+  drawHead(t,e)}
+ for(const a of F.adj){const e=evalAdj(a,cur);e.out.forEach((s,i)=>{const el=document.getElementById(`a-${a.k}-${i}`);if(!el)return;el.className='cell '+(s||'');const raw=cur.adj[a.k]?.[i];el.querySelector('em').textContent=s==='ok'?'Dentro do padrão':s==='na'?'N.A.':s==='fail'?(isNaN(num(raw))?'Valor inválido':'Fora do padrão'):''})}
+}
+function setPath(p,v){const s=p.split('.');let o=cur;for(let i=0;i<s.length-1;i++){o[s[i]]=o[s[i]]||{};o=o[s[i]]}o[s[s.length-1]]=v}
+$('#form').addEventListener('input',e=>{const el=e.target;
+ if(el.dataset.eq!==undefined){cur.equip[+el.dataset.eq][el.dataset.f]=el.value;touch();return}
+ if(el.dataset.adj){cur.adj[el.dataset.adj]=cur.adj[el.dataset.adj]||{};cur.adj[el.dataset.adj][el.dataset.i]=el.value.trim();touch();refresh();return}
+ if(el.dataset.p){setPath(el.dataset.p,el.value);const p=el.dataset.p;
+  if(p==='id_.data'&&el.value){cur.fim.proxima=nextDue(el.value);const px=$('[data-p="fim.proxima"]');if(px)px.value=cur.fim.proxima}
+  if(/^sig\.(exec|resp)\.nome$/.test(p)){const k=p.split('.')[1],rg=personReg(k,el.value);if(rg){cur.sig[k].reg=rg;const ri=$(`[data-p="sig.${k}.reg"]`);if(ri)ri.value=rg}}
+  touch();if(p==='id_.reg'||p==='id_.modelo'||!p.startsWith('id_'))refresh();return}
+ if(el.dataset.m){cur.m[curTest]=cur.m[curTest]||{};cur.m[curTest][el.dataset.m]=el.value.trim();touch();refresh()}});
+$('#form').addEventListener('change',e=>{if(e.target.dataset.tipo===undefined)return;const nt=e.target.value,old=cur.tipo;
+ const hasData=Object.keys(cur.chk).length||Object.values(cur.m).some(o=>Object.values(o||{}).some(Boolean))||Object.values(cur.adj).some(o=>Object.values(o||{}).some(Boolean));
+ const apply=()=>{const om=MODELS[old];cur.tipo=nt;cur.chk={};cur.m={};cur.adj={};cur.obs={};if(!cur.id_.modelo||cur.id_.modelo===om.modelo)cur.id_.modelo=MODELS[nt].modelo;if(!cur.id_.equipamento||cur.id_.equipamento===om.equip)cur.id_.equipamento=MODELS[nt].equip;renderForm();touch();toast('Relatório trocado para '+nt+'.')};
+ if(hasData){e.target.value=old;confirmDlg('Trocar o modelo do relatório?',`As respostas e medições já preenchidas do ${old} serão apagadas. A identificação, os instrumentos e as assinaturas continuam.`,'Trocar para '+nt,apply,true)}else apply()});
+$('#form').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.dataset.m||e.target.dataset.adj)){e.preventDefault();const ins=[...document.querySelectorAll('.grid input')];const i=ins.indexOf(e.target);(ins[i+1]||ins[i]).focus();ins[i+1]?.select()}});
+function jump(id){document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'})}
+function goCh(test,c){if(test&&test!==curTest){curTest=test;renderTest();refresh()}jump('s-med');setTimeout(()=>{const i=document.getElementById('i-'+c);if(i){i.focus({preventScroll:true});i.select();i.scrollIntoView({block:'center',behavior:'smooth'})}},350)}
+document.addEventListener('click',async e=>{
+ if($('#vEdit').hidden)return;const b=e.target.closest('[data-seg],[data-all],[data-t],[data-js],[data-jt],[data-go],[data-co],[data-cat],[data-eqdel],[data-clr],[data-sign],[data-unsign],#bPaste,#bClr,#bApply,#bEqAdd,#bSrc');if(!b)return;
+ const d=b.dataset;
+ if(d.seg){const k=d.seg.split('.')[1];cur.chk[k]=cur.chk[k]===d.v?'':d.v;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',cur.chk[k]===x.dataset.v));touch();refresh()}
+ else if(d.all){const g=flat(cur).chk.find(x=>x.k===d.all);g.items.forEach((_,i)=>cur.chk[g.k+i]='ok');renderForm();touch();jump('s-'+g.k)}
+ else if(d.co){cur.id_.empresa=d.co;document.querySelectorAll('[data-co]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.co===d.co));renderEq();refresh();touch()}
+ else if(d.cat!==undefined){const c=catalog()[+d.cat];if(c){cur.equip.push({d:c[0],c:c[1]});renderEq();refresh();touch()}}
+ else if(d.eqdel!==undefined){cur.equip.splice(+d.eqdel,1);renderEq();refresh();touch()}
+ else if(b.id==='bEqAdd'){cur.equip.push({d:'',c:''});renderEq();refresh();touch();document.querySelector(`[data-eq="${cur.equip.length-1}"]`)?.focus()}
+ else if(b.id==='bSrc'){if(cur.src.b64){const bin=atob(cur.src.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);save(cur.src.nome||'planilha.xlsx',new Blob([u]))}else save(cur.src.nome||'planilha.csv',cur.src.texto||'')}
+ else if(d.clr){const c=document.getElementById('pad-'+d.clr);c.getContext('2d').clearRect(0,0,c.width,c.height);ink[d.clr]=false}
+ else if(d.sign){const k=d.sign;if(!cur.sig[k].nome){toast('Preencha o nome antes de assinar.');return}if(!ink[k]){toast('Faça a assinatura no quadro.');return}
+  const c=document.getElementById('pad-'+k),w=await whoSigns();cur.sig[k].img=c.toDataURL('image/png');cur.sig[k].at=Date.now();cur.sig[k].by=w.by;cur.sig[k].byName=w.byName;renderSigs();refresh();touch();toast('Assinatura registrada.')}
+ else if(d.unsign){const k=d.unsign;for(const f2 of['img','at','by','byName'])delete cur.sig[k][f2];renderSigs();refresh();touch()}
+ else if(d.t){curTest=d.t;renderTest();refresh()}
+ else if(d.jt)goCh(d.jt,d.jc);
+ else if(d.js)jump(d.js);
+ else if(d.go)goCh(null,d.go);
+ else if(b.id==='bPaste'){$('#pasteBox').innerHTML=`<div class="paste"><label for="pv" class="muted" style="font-size:14px">Cole os valores na ordem dos canais (${EEGT[curTest].ch.join(', ')}), um por linha ou separados por espaço/tab.</label><textarea id="pv"></textarea><div class="tools"><button class="btn pri" id="bApply">Preencher</button></div></div>`;$('#pv').focus()}
+ else if(b.id==='bApply'){const t=EEGT[curTest];const vals=$('#pv').value.split(/[\s;]+/).filter(Boolean);cur.m[t.k]=cur.m[t.k]||{};t.ch.forEach((c,i)=>{if(vals[i]!==undefined)cur.m[t.k][c]=vals[i]});renderTest();refresh();touch();toast(Math.min(vals.length,t.ch.length)+' canais preenchidos')}
+ else if(b.id==='bClr'){cur.m[curTest]={};renderTest();refresh();touch()}
+});
+$('#bDone').addEventListener('click',()=>{if(cur.status==='concluido'){cur.status='rascunho'}else{const v=verdict(cur);if(v.pend){toast(`Ainda faltam ${v.pend} itens. Preencha ou use N.A. / “-” antes de concluir.`);return}if(!cur.id_.reg){toast('Preencha o Reg. Nº antes de concluir.');jump('s-id');return}if(signedCount(cur)<2){toast('Faltam as assinaturas do técnico executor e do responsável técnico.');jump('s-fim');return}if(!cur.fim.proxima)cur.fim.proxima=nextDue(cur.id_.data||today());cur.status='concluido';toast('Relatório concluído.')}clearTimeout(timer);persist();renderForm()});
+
+/* ---------- Planilha CSV: modelo e importação ---------- */
+function csvLine(a){return a.map(v=>{v=String(v??'');return/[";\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')}
+function templateRows(tipo,empresa){const M=MODELS[tipo],r={tipo,secs:M.secs},F=flat(r),rows=[['codigo','descricao','valor']];
+ rows.push(['meta.modelo','Modelo do relatório ('+MKEYS.join(', ')+')',tipo],['meta.empresa','Empresa que emite (biomed ou eletromed)',empresa]);
+ const dflt={equipamento:M.equip,marca:'Nihon Kohden',modelo:M.modelo};
+ ID.forEach(([k,l])=>rows.push(['id.'+k,l+(k==='data'?' (dd/mm/aaaa)':''),dflt[k]||'']));
+ F.chk.forEach(g=>{g.items.forEach((x,i)=>{rows.push([`chk.${g.k}${i}`,`${g.t} · ${String.fromCharCode(97+i)}) ${x.l} [${okTxt(x)} / ${failTxt(x)} / N.A.]`,''])});if(g.obs)rows.push([`obs.${g.k}`,`${g.t} · ${g.obs}`,''])});
+ F.tests.forEach(t=>t.ch.forEach(c=>rows.push([`m.${t.k}.${c}`,`${t.t} · ${c} (${t.u}) [${t.tol(c)}]`,''])));
+ F.adj.forEach(a=>{a.rows.forEach((row,i)=>rows.push([`adj.${a.k}.${i}`,`${a.t} · ${row.l}${row.vr?' '+row.vr:''} (${row.u}) [${row.std}]`,'']));if(a.obs)rows.push([`obs.${a.k}`,`${a.t} · OBS`,''])});
+ AMB.forEach(([k,l])=>rows.push(['amb.'+k,l,'']));
+ const cat=CO[empresa].cat;for(let i=1;i<=6;i++){rows.push([`equip.${i}.d`,`Instrumento ${i} (descrição, marca, modelo, nº de série)`,cat[i-1]?.[0]||'']);rows.push([`equip.${i}.c`,`Instrumento ${i} · certificado de calibração Nº`,cat[i-1]?.[1]||''])}
+ rows.push(['fim.proxima','Data recomendada para nova verificação (dd/mm/aaaa; em branco = 1 ano depois, menos 1 dia)',''],['fim.conclusao','Parecer técnico (opcional)',''],['sig.exec.nome','Técnico executor · nome',''],['sig.exec.reg','Técnico executor · registro (CRT)',''],['sig.resp.nome','Responsável técnico · nome',PEOPLE.resp[0][0]],['sig.resp.reg','Responsável técnico · registro (CREA)',PEOPLE.resp[0][1]]);
+ return rows}
+async function needXLSX(){if(!window.XLSX)await loadScript('vendor/xlsx.full.min.js')}
+$('#bTpl').addEventListener('click',async()=>{const t=$('#impMod').value,c=$('#impCo').value,rows=templateRows(t,c);const b=$('#bTpl');b.disabled=true;
+ try{await needXLSX();const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:16},{wch:78},{wch:42}];for(let i=1;i<rows.length;i++){const a=XLSX.utils.encode_cell({r:i,c:2});ws[a]={t:'s',v:String(rows[i][2]??''),z:'@'}}
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Relatorio');const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});await save(`Planilha modelo ${t} ${CO[c].nome}.xlsx`,new Blob([out]))}catch(e){toast('Não foi possível gerar a planilha.')}b.disabled=false});
+$('#bTplCsv').addEventListener('click',()=>{const t=$('#impMod').value,c=$('#impCo').value;save(`Planilha modelo ${t} ${CO[c].nome}.csv`,'﻿'+templateRows(t,c).map(csvLine).join('\r\n'))});
+function parseCSV(txt){txt=txt.replace(/^﻿/,'');const first=txt.split(/\r?\n/)[0]||'';const cnt=ch=>first.split(ch).length;const dl=cnt(';')>=cnt(',')&&cnt(';')>=cnt('\t')?';':cnt('\t')>cnt(',')?'\t':',';
+ const out=[];let row=[],v='',q=false;for(let i=0;i<txt.length;i++){const ch=txt[i];if(q){if(ch==='"'){if(txt[i+1]==='"'){v+='"';i++}else q=false}else v+=ch}else if(ch==='"')q=true;else if(ch===dl){row.push(v);v=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&txt[i+1]==='\n')i++;row.push(v);out.push(row);row=[];v=''}else v+=ch}
+ if(v!==''||row.length){row.push(v);out.push(row)}return out}
+function decodeFile(buf){try{return new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch{return new TextDecoder('windows-1252').decode(buf)}}
+const parseDate=s=>{s=String(s||'').trim();let m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);if(m){let y=+m[3];if(y<100)y+=2000;return`${y}-${pad2(m[2])}-${pad2(m[1])}`}m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[0]:''};
+function chkVal(x,v){const n=norm(v);if(!n)return'';if(['-','–','na','n.a.','n.a','n/a','nao se aplica','nao aplicavel'].includes(n))return'na';
+ if(x.o==='Sem erros'){if(['sem erros','sem erro','nao','ok','conforme','c','nenhum'].includes(n))return'ok';if(['com erro','com erros','sim','nc','nao conforme'].includes(n))return'fail'}
+ const okS=['ok','sim','conforme','c','integro','integros','integra','integras','realizada','realizado','ajustada','ajustadas','ajustado','ajustados',norm(x.o)];
+ const failS=['nao','nao conforme','nc','com erro','nao realizada','danificado','danificados','danificada','danificadas',norm(x.x||'')];
+ if(okS.includes(n))return'ok';if(failS.includes(n))return'fail';
+ if(/\d/.test(x.o)&&n.replace(/\s/g,'')===norm(x.o).replace(/\s/g,''))return'ok';if(/\d/.test(x.o)&&n.replace(/\s/g,'')===norm(x.o).replace(/[^\d.,]/g,''))return'ok';return null}
+function buildFromRows(allRows,nome,dCo,dTipo,src){
+ const rows=allRows.map(r=>r.map(c=>c==null?'':String(c))).filter(r=>r.length>=2&&r[0].trim());const map={};let hasHeader=false;
+ for(const r of rows){const k=r[0].trim();if(norm(k)==='codigo'){hasHeader=true;continue}map[k]=(r.length>=3?r[2]:r[1]??'').trim()}
+ if(!Object.keys(map).some(k=>/^(id|chk|m|adj|amb)\./.test(k)))throw new Error('não parece uma planilha do sistema (use a planilha modelo)');
+ const tk=Object.keys(MODELS).find(k=>norm(k)===norm(map['meta.modelo']).replace(/k$/,'').toUpperCase().toLowerCase())||MKEYS.find(k=>norm(map['meta.modelo']||'').startsWith(norm(k)))||dTipo;
+ const ck=['biomed','eletromed'].includes(norm(map['meta.empresa']))?norm(map['meta.empresa']):dCo;
+ const r=blank(tk,ck),F=flat(r),items={},warn=[];F.chk.forEach(g=>g.items.forEach((x,i)=>items[g.k+i]=x));
+ const eq={};let used=0;
+ for(const[k,v]of Object.entries(map)){if(!v)continue;const p=k.split('.');
+  if(p[0]==='meta')continue;
+  if(p[0]==='id'&&p[1]){r.id_[p[1]]=p[1]==='data'?(parseDate(v)||r.id_.data):v;used++}
+  else if(p[0]==='chk'&&items[p[1]]){const c=chkVal(items[p[1]],v);if(c===null)warn.push(`${k}: “${v}” não reconhecido`);else if(c){r.chk[p[1]]=c;used++}}
+  else if(p[0]==='obs'&&p[1]){r.obs[p[1]]=v;used++}
+  else if(p[0]==='m'&&p[2]){if(!F.tests.find(t=>t.k===p[1]))continue;r.m[p[1]]=r.m[p[1]]||{};r.m[p[1]][p[2]]=v;used++}
+  else if(p[0]==='adj'&&p[2]!==undefined){if(!F.adj.find(a=>a.k===p[1]))continue;r.adj[p[1]]=r.adj[p[1]]||{};r.adj[p[1]][p[2]]=v;used++}
+  else if(p[0]==='amb'&&p[1]){r.amb[p[1]]=v;used++}
+  else if(p[0]==='equip'&&p[2]){eq[p[1]]=eq[p[1]]||{};eq[p[1]][p[2]]=v}
+  else if(k==='fim.proxima'){r.fim.proxima=parseDate(v);used++}
+  else if(k==='fim.conclusao'){r.fim.conclusao=v;used++}
+  else if(p[0]==='sig'&&(p[1]==='exec'||p[1]==='resp')&&(p[2]==='nome'||p[2]==='reg')){r.sig[p[1]][p[2]]=v}}
+ if(Object.keys(eq).length||'equip.1.d' in map)r.equip=Object.keys(eq).sort((a,b)=>a-b).map(i=>({d:eq[i].d||'',c:eq[i].c||''})).filter(x=>x.d||x.c);
+ if(!map['fim.proxima'])r.fim.proxima=nextDue(r.id_.data);
+ if(r.sig.exec.nome&&!r.sig.exec.reg)r.sig.exec.reg=personReg('exec',r.sig.exec.nome)||'';
+ r.src={nome,em:Date.now(),...src};return{r,warn,used}}
+async function importFiles(files){const res=[];
+ for(const file of files){try{if(file.size>2e6)throw new Error('arquivo grande demais');const buf=await file.arrayBuffer();let rows,src;if(/\.xlsx?$/i.test(file.name)){await needXLSX();const wb=XLSX.read(buf,{type:'array',cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''}).map(r=>r.map(c=>c instanceof Date?(d2=>`${pad2(d2.getDate())}/${pad2(d2.getMonth()+1)}/${d2.getFullYear()}`)(new Date(c.getTime()+432e5)):c));const u=new Uint8Array(buf);let bs='';for(let i=0;i<u.length;i+=32768)bs+=String.fromCharCode.apply(null,u.subarray(i,i+32768));src={b64:btoa(bs)}}else{const text=decodeFile(buf);rows=parseCSV(text);src={texto:text}}const{r,warn,used}=buildFromRows(rows,file.name,$('#impCo').value,$('#impMod').value,src);await saveRep(JSON.parse(JSON.stringify(r)));upsert(r);const v=verdict(r);res.push({ok:1,name:file.name,r,warn,used,v})}catch(err){res.push({ok:0,name:file.name,err:err.message==='auth'?'faça login de novo':err.message})}}
+ renderList();dlgFn=null;
+ $('#modal').innerHTML=`<div class="modal" role="dialog" aria-modal="true"><div><h3>Importação concluída</h3>${res.map(x=>x.ok?`<div class="ires"><strong>${esc(x.name)}</strong><br>${esc(x.r.tipo)} · ${esc(x.r.id_.cliente||'sem cliente')} · ${x.v.pend?`<span style="color:var(--warn)">faltam ${x.v.pend} itens</span>`:'todos os itens preenchidos'}${x.v.fail?` · <span style="color:var(--bad)">${x.v.fail} fora da tolerância</span>`:''} · <strong>aguardando assinaturas</strong>${x.warn.length?`<br><small style="color:var(--warn)">${x.warn.slice(0,5).map(esc).join('<br>')}${x.warn.length>5?'<br>…':''}</small>`:''}<br><button class="lnk" data-go2="${esc(x.r.id)}">Abrir para revisar e assinar</button></div>`:`<div class="ires"><strong>${esc(x.name)}</strong><br><span style="color:var(--bad)">Não importado: ${esc(x.err)}</span></div>`).join('')}<div class="tools"><button class="btn pri" data-m="no">Fechar</button></div></div></div>`}
+$('#impFile').addEventListener('change',e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)importFiles(fs)});
+const drop=$('#drop');['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('on')}));['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('on')}));
+drop.addEventListener('drop',e=>{const fs=[...e.dataTransfer.files].filter(x=>/\.(csv|txt|xlsx|xls)$/i.test(x.name));if(fs.length)importFiles(fs);else toast('Envie um arquivo .xlsx ou .csv')});
+$('#impMod').innerHTML=modelOpts('EEG-1200');
+
+/* ---------- Exportação ---------- */
+async function save(name,data){const blob=data instanceof Blob?data:new Blob([data],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(blob);const el=document.createElement('a');el.href=u;el.download=name;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+const clean=s=>String(s||'').replace(/[\/\\]/g,'-').replace(/[^\p{L}\p{N} ._-]/gu,'').trim();
+const fname=ext=>{const d=(cur.id_.data||today()).replace(/-/g,'');return`${d}CP_Relatório_${clean(cur.id_.reg)||'sem-reg'}_${clean(cur.id_.modelo)||cur.tipo}_NS_${clean(cur.id_.serie)||'sem-serie'}_${clean(cur.id_.cliente).replace(/ +/g,'_')||'cliente'}.${ext}`};
+const condTxt=(s,x)=>s==='ok'?okTxt(x):s==='fail'?failTxt(x):s==='na'?'-':'—';
+const valTxt=(raw,u)=>{const v=num(raw);if(v===null)return'—';if(v==='na')return'-';return/[a-zA-Zµ]/.test(raw)?raw:`${raw} ${u}`};
+$('#bCsv').addEventListener('click',()=>{const rows=templateRows(cur.tipo,cur.id_.empresa).map(r=>[r[0],r[1],'']);const F=flat(cur);
+ const get=k=>{const p=k.split('.');if(k==='meta.modelo')return cur.tipo;if(k==='meta.empresa')return cur.id_.empresa;if(p[0]==='id')return p[1]==='data'?brDate(cur.id_.data):cur.id_[p[1]];if(p[0]==='chk'){const g=F.chk.find(g=>p[1].startsWith(g.k)&&g.items[+p[1].slice(g.k.length)]);if(!g)return'';return condTxt(cur.chk[p[1]],g.items[+p[1].slice(g.k.length)]).replace('—','')}if(p[0]==='obs')return cur.obs[p[1]];if(p[0]==='m')return cur.m[p[1]]?.[p[2]];if(p[0]==='adj')return cur.adj[p[1]]?.[p[2]];if(p[0]==='amb')return cur.amb[p[1]];if(p[0]==='equip')return cur.equip[+p[1]-1]?.[p[2]];if(k==='fim.proxima')return brDate(cur.fim.proxima);if(k==='fim.conclusao')return cur.fim.conclusao;if(p[0]==='sig')return cur.sig[p[1]]?.[p[2]];return''};
+ rows.slice(1).forEach(r=>r[2]=get(r[0])??'');save(fname('csv'),'﻿'+rows.map(csvLine).join('\r\n'))});
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function b64(url){const buf=await(await fetch(url)).arrayBuffer();const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
+let fontCache=null;
+$('#bPdf').addEventListener('click',async()=>{
+ const b=$('#bPdf');b.disabled=true;b.textContent='Gerando…';
+ try{
+  if(!window.jspdf){await loadScript('vendor/jspdf.umd.min.js');await loadScript('vendor/jspdf.plugin.autotable.min.js')}
+  if(!fontCache)fontCache=await Promise.all(['fonts/LiberationSans-Regular.ttf','fonts/LiberationSans-Bold.ttf','fonts/LiberationSans-Italic.ttf'].map(b64));
+  const C=co(cur),M=model(cur),[logo,foot]=await Promise.all([b64(C.logo),b64(C.foot)]);
+  const{jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'});
+  doc.addFileToVFS('LS-R.ttf',fontCache[0]);doc.addFont('LS-R.ttf','LS','normal');doc.addFileToVFS('LS-B.ttf',fontCache[1]);doc.addFont('LS-B.ttf','LS','bold');doc.addFileToVFS('LS-I.ttf',fontCache[2]);doc.addFont('LS-I.ttf','LS','italic');
+  /* ABNT NBR 14724/10719: A4, margens 3 cm (sup./esq.) e 2 cm (inf./dir.), Arial 12, entrelinha 1,5, seções numeradas (NBR 6024) */
+  const reg=cur.id_.reg||'',L=30,R=190,CW=160,lh=CW*C.lr,fh=CW*C.fr,fy=297-8-fh,TOP=Math.max(30,8+lh+14),LIM=fy-6,BLUE=[11,79,138],LB=[234,242,250],LH=6.4,INK=[20,20,20];
+  let y=TOP;const ensure=h=>{if(y+h>LIM){doc.addPage();y=TOP}};
+  const font=(st,sz,c=INK)=>{doc.setFont('LS',st);doc.setFontSize(sz);doc.setTextColor(...c)};
+  const jline=(ln,x,yy,w,last)=>{const ws=ln.split(' ').filter(Boolean);if(last||ws.length<2){doc.text(ws.join(' '),x,yy);return}const tw=ws.reduce((a,s)=>a+doc.getTextWidth(s),0),g=(w-tw)/(ws.length-1);let cx=x;ws.forEach(s=>{doc.text(s,cx,yy);cx+=doc.getTextWidth(s)+g})};
+  const para=(t,opt={})=>{font(opt.st||'normal',opt.sz||12);const ind=opt.noIndent?0:12.5;const first=doc.splitTextToSize(t,CW-ind)[0]||'';const rest=t.slice(first.length).trim();const lines=[first,...(rest?doc.splitTextToSize(rest,CW):[])];
+   lines.forEach((ln,i)=>{ensure(LH);jline(ln,L+(i?0:ind),y,CW-(i?0:ind),i===lines.length-1);y+=LH});y+=2};
+  const h1=(n,t,need=30)=>{ensure(need);y+=LH*.6;font('bold',12,BLUE);doc.text(`${n} ${t.toUpperCase()}`,L,y);y+=LH*1.1};
+  const h2=(n,t,need=30)=>{ensure(need);font('normal',12,BLUE);doc.text(`${n} ${t.toUpperCase()}`,L,y);y+=LH*1.0};
+  const after=(nota)=>{y=doc.lastAutoTable.finalY+4.5;if(nota){font('normal',10);const ls=doc.splitTextToSize(nota,CW);doc.text(ls,L,y);y+=ls.length*4.5}y+=LH*1.1};
+  const base={margin:{left:L,right:210-R,top:TOP,bottom:297-LIM},styles:{font:'LS',fontSize:10,textColor:INK,cellPadding:1.3,lineColor:[70,70,70],lineWidth:.2},headStyles:{fillColor:BLUE,textColor:255,fontStyle:'bold'}};
+  const quadro=(head,body,o={})=>{const full=14+body.length*6.4;ensure(full<LIM-TOP?full:8+7+3*6.5);doc.autoTable({...base,theme:'grid',startY:y,head:[head],body,...o});after(o.nota)};
+  const tabela=(head,body,o={})=>{doc.autoTable({...base,theme:'plain',startY:y,head:[head],body,styles:{...base.styles,halign:'center',cellPadding:.75,lineWidth:0},headStyles:{...base.headStyles,halign:'center',valign:'middle',fontSize:9.5},alternateRowStyles:{fillColor:LB},
+    didParseCell:d=>{if(d.section==='body'&&(d.cell.raw==='Anormal'||(o.bad&&o.bad[d.row.index]&&d.column.index===d.table.columns.length-1))){d.cell.styles.textColor=[193,18,31];d.cell.styles.fontStyle='bold'}},...o});const t=doc.lastAutoTable;doc.setDrawColor(...BLUE);doc.setLineWidth(.5);doc.line(L,t.finalY,R,t.finalY);after(o.nota?'Nota: '+o.nota:'')};
+  const rowsH=n=>12+n*4.9+16;
+  const chkQuadro=g=>{const body=[];g.items.forEach((x,i)=>{if(g.k==='fis'&&i===g.obsAt)body.push([{content:'OBS: '+(cur.obs.fis||''),colSpan:2}]);body.push([`${String.fromCharCode(97+i)}) ${x.l}`,condTxt(cur.chk[g.k+i],x)]);if(g.k==='op'&&i===0)body.push([{content:'Descrição do erro: '+(cur.obs.op||''),colSpan:2,styles:{cellPadding:{left:7,top:1.3,bottom:1.3}}}])});
+   quadro(['Item verificado','Condição'],body,{columnStyles:{1:{cellWidth:38,halign:'center',fontStyle:'bold'}},headStyles:{...base.headStyles,halign:'left'},didParseCell:d=>{if(d.section==='head'&&d.column.index===1)d.cell.styles.halign='center';if(d.section==='body'&&d.column.index===1&&['Não conforme','Não','Com erro','Não realizada'].includes(d.cell.raw))d.cell.styles.textColor=[193,18,31]}})};
+  const chRows=t=>{const e=evalTest(t,cur);return t.ch.map(c=>{const r=[c];if(t.ptol)r.push(t.ptol(c));const raw=cur.m[t.k]?.[c];r.push(e.out[c]==='na'?'-':raw||'');r.push(e.out[c]==='ok'?'Normal':e.out[c]==='fail'?'Anormal':e.out[c]==='na'?'-':'—');return r})};
+  const chanTable=t=>tabela(t.cols,chRows(t),{nota:t.nota});
+  const adjTable=a=>{const e=evalAdj(a,cur);tabela(a.cols,a.rows.map((row,i)=>[row.l,...(row.vr?[row.vr]:[]),row.std,valTxt(cur.adj[a.k]?.[i],row.u)]),{bad:e.out.map(s=>s==='fail'),nota:a.note+(a.obs&&cur.obs[a.k]?' OBS: '+cur.obs[a.k]:''),columnStyles:{0:{fontStyle:'bold'}}})};
+  // Título
+  font('bold',12);doc.text(`RELATÓRIO DE VERIFICAÇÃO/CALIBRAÇÃO DO ${(cur.id_.modelo||M.modelo).toUpperCase()}`,L+CW/2,y,{align:'center'});y+=LH;
+  font('normal',12);doc.text(`Reg. Nº ${reg}`,L+CW/2,y,{align:'center'});y+=LH*1.6;
+  // 1 Identificação
+  const docLab=/^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/.test((cur.id_.doc||'').trim())?'CPF':'CNPJ';
+  h1('1','Identificação');
+  const panel=(x,w,title,rows,draw,Hf)=>{const iw=w-10;const meas=rows.map(r=>{font('normal',10.5);const cells=r.map(([l,val,fr])=>({l,fr,ls:doc.splitTextToSize(String(val||'—'),iw*fr-3)}));return{cells,h:4+Math.max(...cells.map(c=>c.ls.length))*4.7+3.2}});const H=Hf||8+3+meas.reduce((a,m)=>a+m.h,0)+1;if(!draw)return H;
+   doc.setFillColor(...BLUE);doc.rect(x,y,w,8,'F');font('bold',9.5,[255,255,255]);doc.text(title.toUpperCase(),x+5,y+5.4);doc.setFillColor(...LB);doc.rect(x,y+8,w,H-8,'F');
+   let cy=y+8+4;meas.forEach(m=>{let cx=x+5;m.cells.forEach(c=>{font('bold',7.5,[70,95,130]);doc.text(c.l.toUpperCase(),cx,cy+2.6);font('normal',10.5);doc.text(c.ls,cx,cy+7.3,{lineHeightFactor:1.3});cx+=iw*c.fr});cy+=m.h});return H};
+  const pw=(CW-5)/2;
+  const cli=[[['Cliente',cur.id_.cliente,1]],[[docLab,cur.id_.doc,.55],['CEP',cur.id_.cep,.45]],[['Endereço',cur.id_.endereco,1]]];
+  const eqp=[[['Equipamento verificado',cur.id_.equipamento,1]],[['Marca',cur.id_.marca,.5],['Modelo',cur.id_.modelo,.5]],[['Versão do software',cur.id_.software,.5],['Nº de série',cur.id_.serie,.5]],[['Data da verificação',brDate(cur.id_.data),1]]];
+  const PH=Math.max(panel(L,pw,'Cliente',cli,false),panel(L+pw+5,pw,'Equipamento verificado',eqp,false));ensure(PH+6);panel(L,pw,'Cliente',cli,true,PH);panel(L+pw+5,pw,'Equipamento verificado',eqp,true,PH);y+=PH+LH*1.6;
+  // Seções do modelo
+  let n=1;
+  for(const s of M.secs){n++;
+   if(s.c){h1(n,s.c.t,Math.min(40+s.c.items.length*6.4,LIM-TOP));chkQuadro(s.c)}
+   else if(s.t){const t=EEGT[s.t];doc.addPage();y=TOP;h1(n,t.h);chanTable(t)}
+   else if(s.g){if(s.page){doc.addPage();y=TOP}h1(n,s.g,40);s.ch.forEach((c,j)=>{const nn=`${n}.${j+1}`;
+     if(c.c){h2(nn,c.c.t,Math.min(36+c.c.items.length*6.4,LIM-TOP));chkQuadro(c.c)}
+     else if(c.t){const t=EEGT[c.t];ensure(rowsH(t.ch.length)+LH*(t.method?4:1.4));h2(nn,t.h,0);if(t.method)para('Método: '+t.method);chanTable(t)}
+     else if(c.a){ensure(22+c.a.rows.length*5.2+14);h2(nn,c.a.t,0);adjTable(c.a)}})}}
+  if(AMB.some(([k])=>cur.amb[k])){n++;h1(n,'Condições ambientais',50);quadro(['Grandeza','Valor'],AMB.map(([k,l])=>[l,cur.amb[k]||'']),{columnStyles:{1:{halign:'center',fontStyle:'bold',cellWidth:50}},didParseCell:d=>{if(d.section==='head'&&d.column.index===1)d.cell.styles.halign='center'}})}
+  const eqs=cur.equip.filter(x=>x.d||x.c);if(eqs.length){n++;h1(n,'Equipamentos utilizados no serviço',40);quadro(['Instrumento','Certificado de calibração Nº'],eqs.map(x=>[x.d||'',x.c||'']),{columnStyles:{1:{cellWidth:48,halign:'center'}},didParseCell:d=>{if(d.section==='head'&&d.column.index===1)d.cell.styles.halign='center'}})}
+  n++;h1(n,'Conclusão',50);if(cur.fim.conclusao&&cur.fim.conclusao.trim())para(cur.fim.conclusao.trim());
+  ensure(24);doc.setFillColor(...LB);doc.setDrawColor(...BLUE);doc.setLineWidth(.4);doc.rect(L,y-1,CW,20,'FD');font('italic',12,BLUE);doc.text(['Data recomendada para nova verificação/calibração no equipamento:',extenso(cur.fim.proxima)],L+CW/2,y+6,{align:'center',lineHeightFactor:1.5});y+=20+LH*1.4;
+  n++;h1(n,'Informações gerais',62);
+  quadro(['Campo','Informação'],[['Empresa responsável',C.razao],['CNPJ',C.cnpj],['Endereço',C.end1+' – '+C.end2]],{columnStyles:{0:{cellWidth:48,fontStyle:'bold'}}});
+  ensure(70);font('normal',12);doc.text(`Rio de Janeiro, ${extenso(cur.id_.data)}.`,R,y,{align:'right'});y+=40;
+  [['exec',L,'Técnico executor'],['resp',L+90,'Responsável técnico']].forEach(([k,x,role])=>{const s=cur.sig[k]||{};
+   if(typeof s.img==='string'&&s.img.startsWith('data:image/png'))doc.addImage(s.img,'PNG',x+5,y-21,60,18);
+   doc.setDrawColor(30);doc.setLineWidth(.3);doc.line(x,y,x+70,y);font('normal',10);doc.text(s.nome||'',x+35,y+4.8,{align:'center'});doc.text(s.reg||'',x+35,y+9.3,{align:'center'});font('bold',10);doc.text(role,x+35,y+13.8,{align:'center'});
+   if(s.at){font('normal',7.5,[90,90,90]);doc.text(`Assinado eletronicamente em ${stampTxt(s.at)}`,x+35,y+18,{align:'center'})}});
+  const np=doc.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.addImage(logo,'JPEG',L,8,CW,lh);
+   doc.setDrawColor(...BLUE);doc.setLineWidth(.6);doc.line(L,8+lh+1.5,R,8+lh+1.5);font('normal',9,BLUE);doc.text(`Reg. Nº ${reg}`,L,8+lh+6);doc.text(`Página ${i} de ${np}`,R,8+lh+6,{align:'right'});
+   doc.addImage(foot,'JPEG',L,fy,CW,fh)}
+  await save(fname('pdf'),doc.output('blob'))
+ }catch(err){console.error(err);toast('Não foi possível gerar o PDF.')}
+ b.disabled=false;b.textContent='Baixar PDF'});
+
+renderList();initStore();
+}
+
+</script>
+</body>
+</html>
