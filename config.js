@@ -1,6 +1,6 @@
-// Dados do seu projeto Supabase (Project Settings > API).
-// A "anon public key" pode ficar pública: quem protege os dados são o login e as regras do script supabase.sql.
+// Dados do projeto Supabase (Project Settings > API Keys).
+// A chave "publishable" pode ficar pública: quem protege os dados são o login e as regras do script supabase.sql.
 window.LAUDOS_CONFIG = {
-  supabaseUrl: 'https://SEU-PROJETO.supabase.co',
-  supabaseAnonKey: 'COLE_AQUI_A_ANON_PUBLIC_KEY'
+  supabaseUrl: 'https://jhmxakovzsfrirkmfyzu.supabase.co',
+  supabaseAnonKey: 'sb_publishable_v_Ym58NtfIgckc5NeLwsXQ_L1r9xZWC'
 };
