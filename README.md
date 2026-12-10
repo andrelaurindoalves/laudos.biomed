@@ -1,23 +1,48 @@
 # Sistema de laudos (EEG e MEB) · Biomed e Eletromed
 
-Versão sem banco de dados: os relatórios ficam guardados **no navegador de quem usa** (no próprio computador).
-Nenhum dado de cliente vai para o GitHub.
+Site estático (GitHub Pages). Funciona de dois jeitos:
 
-## Publicar no GitHub Pages (plano gratuito)
-1. Extraia o arquivo `laudos-site.zip` no seu computador.
-2. No GitHub, clique em **New repository**, dê o nome `laudos`, deixe **Public** e clique em **Create repository**.
-3. Na página do repositório, clique em **uploading an existing file** (ou **Add file → Upload files**).
-4. Arraste **todo o conteúdo** da pasta extraída (o `index.html` e as pastas `assets`, `fonts` e `vendor`) e clique em **Commit changes**.
-   O `index.html` precisa ficar na raiz do repositório, e não dentro de outra pasta.
-5. Vá em **Settings → Pages**. Em **Build and deployment**, escolha **Source: Deploy from a branch**, a branch `main` e a pasta `/ (root)` e clique em **Save**.
-6. Em 1 ou 2 minutos o site fica em `https://SEU-USUARIO.github.io/laudos/`.
+- **Sem configurar nada:** os relatórios ficam guardados só no navegador de quem usa.
+- **Com o banco compartilhado (Supabase) configurado no `config.js`:** todos os usuários, em qualquer computador ou celular, veem os mesmos relatórios, com login.
+  Ao entrar pela primeira vez, o app oferece enviar para o banco os relatórios que estavam salvos no navegador.
 
-## Como os dados ficam guardados
-- Cada computador e navegador tem a sua própria lista de relatórios.
-- Limpar os dados do navegador apaga os relatórios. Use o botão **Backup** com frequência e guarde o arquivo em local seguro (ele contém dados de clientes).
-- Para levar os relatórios a outro computador, use **Backup** em um e **Restaurar** no outro.
-- Quando quiser que a equipe compartilhe os mesmos relatórios, dá para migrar para a versão com banco de dados (Supabase) e importar o backup.
+Nenhum relatório, CPF ou senha fica neste repositório.
 
-## Atualizar
-Envie os arquivos novos pelo **Add file → Upload files**, substituindo os antigos, e aperte **Ctrl + F5** no navegador.
-Os relatórios guardados no navegador não são afetados.
+## 1. Supabase (banco e login)
+1. Crie uma conta em supabase.com e um **New project** (região: *South America – São Paulo*). Guarde a senha do banco.
+2. Abra **SQL Editor → New query**, cole todo o conteúdo do arquivo `supabase.sql` e clique em **Run**.
+3. Em **Authentication → Sign In / Providers**, desligue **Allow new users to sign up** (assim ninguém se cadastra sozinho).
+4. Em **Authentication → Users → Add user → Create new user**, crie o seu usuário (e-mail e senha) e marque **Auto Confirm User**.
+   O **primeiro usuário vira administrador** automaticamente.
+5. Em **Project Settings → API** (ou *Data API / API Keys*), copie a **Project URL** e a chave **anon public**.
+
+## 2. Configurar o app
+Abra `config.js` e cole os dois valores:
+```js
+window.LAUDOS_CONFIG = {
+  supabaseUrl: 'https://xxxxxxxx.supabase.co',
+  supabaseAnonKey: 'eyJhbGciOi...'
+};
+```
+A chave *anon public* foi feita para ficar no navegador; quem protege os dados é o login e as regras do `supabase.sql`.
+**Nunca** coloque aqui a chave *service_role* nem a senha do banco.
+
+## 3. GitHub Pages
+1. No GitHub, crie um repositório **público** (ex.: `laudos`). No plano gratuito, o Pages só funciona em repositório público.
+2. **Add file → Upload files**, arraste todos os arquivos e pastas deste pacote (com o `config.js` já preenchido) e clique em **Commit changes**.
+3. **Settings → Pages → Build and deployment → Source: Deploy from a branch**, escolha `main` e `/ (root)` e clique em **Save**.
+4. Em 1 ou 2 minutos o site fica em `https://SEU-USUARIO.github.io/laudos/`.
+5. (Opcional) Domínio próprio: **Settings → Pages → Custom domain**, e crie no seu provedor de domínio um registro **CNAME** apontando para `SEU-USUARIO.github.io`.
+
+## 4. Usuários
+- Crie cada técnico no Supabase (**Authentication → Users → Add user**, com *Auto Confirm User*).
+- Ele aparece no app, em **Usuários**, como *desativado*: clique em **Ativar**. Ali também dá para tornar administrador.
+- Para trocar a senha de alguém, use o painel do Supabase. Cada um pode trocar a própria senha em **Minha senha**.
+
+## 5. Atualizações
+Envie o novo `index.html` (e outros arquivos que vierem no pacote) pelo **Add file → Upload files**, substituindo os antigos.
+**Não substitua o `config.js`.** Depois, peça para todos apertarem **Ctrl + F5**.
+
+## 6. Cuidados do plano gratuito
+- O Supabase gratuito **pausa o projeto após uma semana com pouca atividade** (avisa por e-mail antes). Se pausar, entre no painel do Supabase e clique em *Restore*.
+- O plano gratuito do Supabase **não faz backup automático**: o administrador tem o botão **Backup** na tela inicial, que baixa todos os relatórios. Faça isso com frequência e guarde o arquivo em local seguro (ele contém dados de clientes).

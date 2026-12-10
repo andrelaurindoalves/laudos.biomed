@@ -51,7 +51,9 @@ select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius
 .cell.na{border-left-color:var(--mut)}.cell.na em{color:var(--mut)}
 .ag .cell label{flex-wrap:wrap}.ag .cell label small{white-space:normal}
 </style>
-<style>.bnote{font-size:14px;color:var(--mut);margin:0 0 12px}label.btn{display:inline-flex;align-items:center;cursor:pointer}</style>
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<style>.bnote{font-size:14px;color:var(--mut);margin:0 0 12px}label.btn{display:inline-flex;align-items:center;cursor:pointer}#bMig{margin:0 0 14px}</style>
 </head>
 <body>
 
@@ -64,11 +66,29 @@ select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius
 .tabs button{flex:none;min-height:44px;padding:0 18px;border:0;border-radius:8px 8px 0 0;background:transparent;color:#fff;opacity:.75;font-weight:600}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
 .sync{font-size:13px;opacity:.85;white-space:nowrap}
+.who{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:14px}
+.who #uName{font-weight:600}
+.who button{min-height:36px;padding:0 12px;border:1px solid rgb(255 255 255/.45);border-radius:8px;background:transparent;color:#fff;font-size:14px}
+.login{position:fixed;inset:0;z-index:40;background:var(--prd);display:grid;place-items:center;padding:16px}
+.login form{background:var(--bg);color:var(--ink);border-radius:14px;padding:28px;width:100%;max-width:400px;display:flex;flex-direction:column;gap:12px}
+.login .logos{display:flex;gap:14px;align-items:center;justify-content:center;background:#fff;border-radius:8px;padding:8px}
+.login .logos img{height:34px;width:auto;max-width:45%;object-fit:contain}
+.login label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+.login input,.um input{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+.err{color:var(--bad);font-size:14px;margin:0;min-height:20px}
+.um{position:fixed;inset:0;z-index:25;background:rgb(0 0 0/.45);display:grid;place-items:center;padding:16px}
+.um>div{background:var(--bg);border-radius:12px;padding:22px;max-width:640px;width:100%;max-height:90vh;overflow:auto}
+.um h3{font-size:20px;margin-bottom:10px}
+.um .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.um .row small{color:var(--mut)}
+.um form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:10px;margin-top:14px}
+.um form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+.um .ck{flex-direction:row!important;align-items:center;gap:8px!important}
 </style>
 <header class="top">
   <div class="row">
     <div><h1>Relatórios de calibração</h1><p>EEG e MEB · Biomed e Eletromed</p></div>
-    <span class="sync" id="sync">Conectando…</span>
+    <div class="who"><span class="sync" id="sync">Conectando…</span><span id="uName"></span><button id="bUsers" hidden>Usuários</button><button id="bPass">Minha senha</button><button id="bOut">Sair</button></div>
   </div>
   <nav class="tabs" role="tablist">
     <button role="tab" id="tabList" aria-selected="true">Relatórios</button>
@@ -228,6 +248,8 @@ textarea{resize:vertical;min-height:64px}
   <button class="btn pri" id="bDone">Concluir relatório</button>
 </div>
 <div id="modal"></div>
+<div id="um"></div>
+<div class="login" id="login" hidden><form id="fLogin"><div class="logos"><img src="assets/biomed-logo.jpg" alt="Biomed"><img src="assets/eletromed-logo.jpg" alt="Eletromed"></div><h2>Relatórios de calibração</h2><label>E-mail<input id="lEmail" type="email" autocomplete="username" required></label><label>Senha<input id="lPass" type="password" autocomplete="current-password" required></label><p class="err" id="lErr"></p><button class="btn pri">Entrar</button></form></div>
 <div id="toast" class="toast" hidden></div>
 <datalist id="dlExec"></datalist><datalist id="dlResp"></datalist>
 
@@ -256,7 +278,7 @@ const CO={
  eletromed:{nome:'Eletromed',razao:'ELETROMED ELETRÔNICA MÉDICA LTDA',cnpj:'30.707.210/0001-85',end1:'Avenida das Américas, 500 Bloco 2 – Sala 213',end2:'Barra da Tijuca, Rio de Janeiro – RJ',logo:'assets/eletromed-logo.jpg',foot:'assets/eletromed-rodape.jpg',lr:208/1295,fr:176/1298,
   cat:[['Gerador de funções, marca ICEL, modelo GV-2010 Nº série GV-20101849137','2012149/2026'],['Termo-higrômetro, marca Minipa, modelo MT-242A Nº série 1482549','4226/2025']]}
 };
-const PEOPLE={exec:[['João Victor','CRT RJ 154.039.467-05'],['André Laurindo','CRT RJ 175.679.747-11']],resp:[['Denis Vasconcelos','CREA 200285994-9']]};
+const PEOPLE={exec:[['João Victor','CFT 154.039.467-05'],['André Laurindo','CFT 175.679.747-11']],resp:[['Denis Vasconcelos','CREA 200285994-9']]};
 
 /* ---------- Medições por canal (EEG) ---------- */
 const BASE=['PG1','FP1','F3','C3','P3','O1','F7','T3','T5','T1','A1','PG2','FP2','F4','C4','P4','O2','F8','T4','T6','T2','A2','FZ','CZ','PZ'];
@@ -284,29 +306,33 @@ const SENS={k:'sens',t:'Sensibilidade dos amplificadores (Placa J.BOX)',sub:'Med
 const R=(l,std,lo,hi,u,vr)=>({l,std,lo,hi,u,vr});
 const pct=(b,p)=>[r3(b*(1-p/100)),r3(b*(1+p/100))];
 const GAIN={k:'gain',t:'Ajuste de ganho (sensibilidade)',cols:['Amplificador (canal)','Resistor variável da placa J.BOX AMP','Medida padrão (divisões)','Valor medido/ajustado *'],rows:[['CANAL1','VR041'],['CANAL2','VR042'],['CANAL3','VR051 (só em 4 canais)'],['CANAL4','VR052 (só em 4 canais)']].map(([l,vr])=>R(l,'6 ± 0,3 DIV',5.7,6.3,'DIV',vr)),note:'* Valor ajustado caso necessário.',obs:1};
-const AUD=(b,u,pe,pm,w)=>{const bt=f(b)+(u==='V'?' Volts':' mV');return{k:'aud',t:'Ajuste de estimulação auditiva',cols:['Intensidade de estímulo auditivo','Resistor variável','Medida padrão e desvio','Valor medido/ajustado *'],rows:[R('ESTÍMULO',`${bt} ± ${pe} %`,...pct(b,pe),u,'VR201'),R('MASCARAMENTO',`${bt} ± ${pm} %`,...pct(b,pm),u,'VR202')],note:`Necessário 02 x resistores de 10 ohm/${w}. * Valor ajustado caso necessário.`}};
+const GAIN12={k:'gain',t:'Ajuste de ganho (sensibilidade)',cols:['Amplificador (canal)','Medida padrão (divisões)','Valor medido/ajustado *'],rows:Array.from({length:12},(_,i)=>R('CANAL '+(i+1),'5 ± 0,25 DIV',4.75,5.25,'DIV')),note:'* Valor ajustado caso necessário.',obs:1};
+const AUD=(b,u,pe,pm,note,k='aud',t='Ajuste de estimulação auditiva',vr=['VR201','VR202'])=>{const bt=f(b)+(u==='V'?' Volts':' mV');return{k,t,cols:['Intensidade de estímulo auditivo','Resistor variável','Medida padrão e desvio','Valor medido/ajustado *'],rows:[R('ESTÍMULO',`${bt} ± ${pe} %`,...pct(b,pe),u,vr[0]),R('MASCARAMENTO',`${bt} ± ${pm} %`,...pct(b,pm),u,vr[1])],note:(note?note+' ':'')+'* Valor ajustado caso necessário.'}};
 const ELE=(rows,n)=>({k:'ele',t:'Ajuste de estimulação elétrica',cols:['Intensidade de estímulo elétrico','Medida padrão','Valor medido'],rows:rows.map(([l,v])=>R(l,`${v} mA ± 5%`,...pct(v,5),'mA')),note:`Necessário ${n} x resistor de 1 K ohm.`});
+const COR={k:'cor',t:'Medida de corrente de saída',cols:['Estímulo','Resistor variável','Margem','Valor medido/ajustado'],rows:[R('SOMATO 1 – 100 mA','0 a -20%',80,100,'mA','VR101 Level C1_1 / VR111 Level C1_2'),R('SOMATO 2 – 100 mA','0 a -20%',80,100,'mA','VR101 Level C2')],note:''};
 const VIS=v=>({k:'vis',t:'Ajuste de estimulação visual',cols:['Intensidade de estímulo','Medida padrão','Valor medido'],rows:['LADO DIREITO','LADO ESQUERDO'].map(l=>R(l,`${f(v)} Volts ± 10%`,...pct(v,10),'V')),note:'Necessário 01 x resistor de 1 K ohm.'});
-const E3=[['ESTÍMULO',10],['ESTÍMULO',20],['ESTÍMULO',100]],SOM=[['SOMATO 1',10],['SOMATO 2',10],['SOMATO 1',50],['SOMATO 2',50],['SOMATO 1',100],['SOMATO 2',100]];
+const TEMP={k:'temp',t:'Medida de temperatura',cols:['Medida','Escala padrão','Valor medido'],rows:[R('TEMPERATURA','33,3 °C a 35,7 °C',33.3,35.7,'°C')],note:''};
+const E3=v=>v.map(x=>['ESTÍMULO',x]),SOM=[['SOMATO 1',10],['SOMATO 2',10],['SOMATO 1',50],['SOMATO 2',50],['SOMATO 1',100],['SOMATO 2',100]],SOM23=[['SOMATO 1',10],['SOMATO 1',20],['SOMATO 1',100],['SOMATO 2',10],['SOMATO 2',20],['SOMATO 2',100]];
 
 /* ---------- Modelos de relatório ---------- */
 const EEG=[{c:FIS},{c:CFG},{c:OP_EEG},{c:AMP_EEG},{t:'noise'},{g:'Verificação de medida de impedância',ch:['imp2','imp5','imp10','imp20','imp50'].map(t=>({t})),page:1},{g:'Verificação do circuito de entrada de sinal EEG',ch:[{t:'dif'},{t:'cm'}],page:1}];
-const MEB=(op,aud,ele,vis)=>[{c:FIS},{c:CFG},{c:op},{c:EST},{g:'Verificação e ajustes de amplificadores',ch:[{c:SENS},...(aud?[{a:GAIN}]:[])]},...(aud?[{g:'Ajustes de estimulações',ch:[{a:aud},{a:ele},{a:vis}]}]:[])];
+const MEB=(op,gain,stims,extra=[])=>[{c:FIS},{c:CFG},{c:op},{c:EST},{g:'Verificação e ajustes de amplificadores',ch:[{c:SENS},...(gain?[{a:gain}]:[])]},...(stims?[{g:'Ajustes de estimulações',ch:stims.map(a=>({a}))}]:[]),...extra.map(a=>({a}))];
 const MODELS={
  'EEG-1200':{modelo:'EEG-1200',equip:'Eletroencefalógrafo',secs:EEG},
  'EEG-9100':{modelo:'EEG-9100J',equip:'Eletroencefalógrafo',secs:EEG},
  'EEG-9200':{modelo:'EEG-9200',equip:'Eletroencefalógrafo',secs:EEG},
- 'MEB-9600':{modelo:'MEB-9600',equip:'Eletroneuromiógrafo',secs:MEB(OP_9600,AUD(633,'mV',20,40,'2W'),ELE(E3,'02'),VIS(22.5))},
- 'MEB-9400':{modelo:'MEB-9400K',equip:'Eletroneuromiógrafo',secs:MEB(OP_9400,AUD(6.33,'V',18,77,'1W'),ELE(E3,'01'),VIS(22.5))},
- 'MEB-9200':{modelo:'MEB-9200K',equip:'Eletroneuromiógrafo',secs:MEB(OP_9200,AUD(6.33,'V',18,77,'2W'),ELE(SOM,'02'),VIS(24))},
- 'MEB-9100':{modelo:'MEB-9100',equip:'Eletroneuromiógrafo',secs:MEB(OP_9200,AUD(6.33,'V',18,77,'2W'),ELE(SOM,'02'),VIS(24))},
- 'MEB-2300':{modelo:'MEB-2300K',equip:'Eletromiógrafo / Potencial Evocado',secs:MEB(OP_9200)}
+ 'MEB-9600':{modelo:'MEB-9600',equip:'Eletroneuromiógrafo',secs:MEB(OP_9600,GAIN,[AUD(633,'mV',20,40,'Necessário 02 x resistores de 10 ohm/2W.'),ELE(E3([10,50,100]),'02'),VIS(22.5)],[TEMP])},
+ 'MEB-9400':{modelo:'MEB-9400K',equip:'Eletroneuromiógrafo',secs:MEB(OP_9400,GAIN,[AUD(6.33,'V',18,77,'Necessário 02 x resistores de 10 ohm/1W.'),ELE(E3([10,20,100]),'01'),VIS(22.5)])},
+ 'MEB-9200':{modelo:'MEB-9200K',equip:'Eletroneuromiógrafo',secs:MEB(OP_9200,GAIN,[AUD(6.33,'V',18,77,'Necessário 02 x resistores de 10 ohm/2W.'),ELE(SOM,'02'),VIS(24)],[TEMP])},
+ 'MEB-9100':{modelo:'MEB-9100',equip:'Eletroneuromiógrafo',secs:MEB(OP_9200,GAIN,[AUD(6.33,'V',18,77,'Necessário 02 x resistores de 10 ohm/2W.'),ELE(SOM,'02'),VIS(24)],[TEMP])},
+ 'MEB-2300':{modelo:'MEB-2300K',equip:'Eletroneuromiógrafo',secs:MEB(OP_9200,GAIN12,[AUD(6.33,'V',20,40,'','aud','Ajuste de estimulação auditiva – Auditory 1',['VR261','VR263']),AUD(6.33,'V',20,40,'','aud2','Ajuste de estimulação auditiva – Auditory 2',['VR261','VR263']),ELE(SOM23,'02'),COR,VIS(22.5)],[TEMP])}
 };
 const MKEYS=Object.keys(MODELS);
 const model=r=>MODELS[r?.tipo]||MODELS['EEG-1200'];
 function flat(r){const o={chk:[],tests:[],adj:[]};const w=a=>a.forEach(s=>{if(s.c)o.chk.push(s.c);if(s.t)o.tests.push(EEGT[s.t]);if(s.a)o.adj.push(s.a);if(s.g)w(s.ch)});w(model(r).secs);return o}
 const ID=[['reg','Reg. Nº'],['cliente','Cliente','wide'],['doc','CPF / CNPJ'],['cep','CEP'],['endereco','Endereço','wide'],['equipamento','Equipamento verificado'],['marca','Marca'],['modelo','Modelo'],['software','Versão software'],['serie','Nº de série'],['data','Data da verificação','','date']];
 const AMB=[['temp','Temperatura ambiente','Ex.: 22,3 ºC'],['umid','Umidade relativa do ar','Ex.: 51%'],['tensao','Tensão do equipamento','Ex.: 110 Volts']];
+const regFix=s=>String(s||'').replace(/\bCRT\s*[-–]?\s*RJ\b/i,'CFT').replace(/\bCRT\b/i,'CFT');
 const okTxt=it=>it.o,failTxt=it=>it.x||'Não conforme';
 
 /* ---------- Estado e avaliação ---------- */
@@ -325,26 +351,72 @@ function verdict(r){let fail=0,pend=0,tot=0;const bad=[],F=flat(r);
 const signedCount=r=>['exec','resp'].filter(k=>r.sig?.[k]?.img).length;
 function stLabel(r){if(r.status==='concluido')return['Concluído','t-ok'];const v=verdict(r);if(!v.pend&&signedCount(r)<2)return['Aguardando assinatura','t-warn'];if(!v.pend)return['Pronto para concluir','t-warn'];return['Rascunho','t-mut']}
 
-/* ---------- Armazenamento neste navegador (IndexedDB) ---------- */
-let idb=null;
+/* ---------- Armazenamento: banco compartilhado (Supabase) quando configurado; senão, neste navegador ---------- */
+let me=null,sb=null,idb=null;
+const cfgOk=()=>{const c=window.LAUDOS_CONFIG||{};return /^https:\/\/.+\.supabase\.co\/?$/.test(c.supabaseUrl||'')&&(c.supabaseAnonKey||'').length>40};
+const SHARED=cfgOk()&&typeof supabase!=='undefined';
+const sbErr=e=>new Error(e?.message||'Erro no servidor');
 function setSync(t){$('#sync').textContent=t}
+/* navegador (IndexedDB) */
 function openIDB(){return new Promise((ok,no)=>{const r=indexedDB.open('laudos',1);r.onupgradeneeded=()=>r.result.createObjectStore('reports',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 const store=m=>idb.transaction('reports',m).objectStore('reports');
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-async function initStore(){try{idb=await openIDB();reports=await req(store('readonly').getAll());setSync('Salvo neste navegador');try{navigator.storage?.persist?.()}catch{}}catch(e){setSync('Este navegador não permite salvar')}mode='local';renderList();backupUI()}
-async function saveRep(rep){if(!idb)throw new Error('este navegador não permite salvar');await req(store('readwrite').put(rep))}
-async function removeRep(id){await req(store('readwrite').delete(id))}
-async function getFull(id){const r=await req(store('readonly').get(id));return r?JSON.parse(JSON.stringify(r)):null}
-const canDelete=()=>true;
-async function whoSigns(){return{by:'',byName:''}}
+async function localAll(){try{idb=idb||await openIDB();return await req(store('readonly').getAll())}catch{return[]}}
+/* Supabase */
+function setMe(u){me=u;$('#uName').textContent=u.nome||u.email;$('#bUsers').hidden=!u.admin}
+function showLogin(){$('#login').hidden=false;setTimeout(()=>$('#lEmail').focus(),50)}
+async function loadMe(){const{data:{user}}=await sb.auth.getUser();if(!user)return null;
+ const{data,error}=await sb.from('profiles').select('id,nome,email,admin,ativo').eq('id',user.id).maybeSingle();if(error)throw sbErr(error);
+ if(!data||!data.ativo){await sb.auth.signOut();throw new Error('Seu usuário ainda não foi ativado. Peça a um administrador para ativar o seu acesso.')}return data}
+async function loadReports(){try{const{data,error}=await sb.from('reports_list').select('id,dados').order('atualizado',{ascending:false});if(error)throw sbErr(error);reports=data.map(r=>({...r.dados,id:r.id}));mode='srv';setSync('Banco compartilhado · atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}catch(e){setSync(e.message)}renderList();migrateUI()}
+async function initStore(){
+ backupUI();
+ if(!SHARED){$('.who').querySelectorAll('button').forEach(b=>b.hidden=true);try{idb=await openIDB();reports=await req(store('readonly').getAll());setSync('Salvo neste navegador');try{navigator.storage?.persist?.()}catch{}}catch{setSync('Este navegador não permite salvar')}
+  mode='local';renderList();$('#bnote').innerHTML='Os relatórios ficam guardados <strong>só neste navegador</strong>. Para todos verem os mesmos relatórios em qualquer dispositivo, configure o banco compartilhado (veja o README). Enquanto isso, use <strong>Backup</strong> com frequência.';return}
+ $('#bnote').textContent='Banco compartilhado: todos os usuários veem os mesmos relatórios, em qualquer dispositivo.';
+ sb=supabase.createClient(LAUDOS_CONFIG.supabaseUrl.replace(/\/$/,''),LAUDOS_CONFIG.supabaseAnonKey);
+ try{const u=await loadMe();if(!u){showLogin();return}setMe(u);await loadReports()}catch(e){$('#lErr').textContent=e.message;showLogin()}
+ setInterval(()=>{if(me&&$('#vEdit').hidden)loadReports()},30000)}
+$('#fLogin').addEventListener('submit',async e=>{e.preventDefault();$('#lErr').textContent='';if(!sb)return;const b=e.target.querySelector('button');b.disabled=true;
+ try{const{error}=await sb.auth.signInWithPassword({email:$('#lEmail').value.trim(),password:$('#lPass').value});if(error)throw new Error(/invalid login/i.test(error.message)?'E-mail ou senha incorretos.':/not confirmed/i.test(error.message)?'E-mail ainda não confirmado. Peça ao administrador para confirmar o usuário no Supabase.':error.message);
+  const u=await loadMe();setMe(u);$('#login').hidden=true;$('#lPass').value='';await loadReports()}catch(err){$('#lErr').textContent=err.message}b.disabled=false});
+$('#bOut').addEventListener('click',async()=>{try{await sb?.auth.signOut()}catch{}location.reload()});
+async function saveRep(rep){if(SHARED){const{id,...dados}=rep;const{error}=await sb.from('reports').upsert({id,dados,atualizado:new Date().toISOString(),autor:me?.id||null});if(error)throw sbErr(error)}else{if(!idb)throw new Error('este navegador não permite salvar');await req(store('readwrite').put(rep))}}
+async function removeRep(id){if(SHARED){const{error,count}=await sb.from('reports').delete({count:'exact'}).eq('id',id);if(error)throw sbErr(error);if(!count)throw new Error('Só administradores podem excluir.')}else await req(store('readwrite').delete(id))}
+async function getFull(id){if(SHARED){const{data,error}=await sb.from('reports').select('dados').eq('id',id).single();if(error)throw sbErr(error);return{...data.dados,id}}const r=await req(store('readonly').get(id));return r?JSON.parse(JSON.stringify(r)):null}
+const canDelete=()=>SHARED?!!me?.admin:true;
+async function whoSigns(){return{by:me?.id||'',byName:me?.nome||''}}
+async function allFull(){if(!SHARED)return await req(store('readonly').getAll());const all=[];for(let i=0;;i+=500){const{data,error}=await sb.from('reports').select('id,dados').order('id').range(i,i+499);if(error)throw sbErr(error);all.push(...data.map(r=>({...r.dados,id:r.id})));if(data.length<500)break}return all}
+/* Backup, restaurar e migração */
 function backupUI(){if($('#bBak'))return;
- const n=document.createElement('p');n.className='bnote';n.innerHTML='Os relatórios ficam guardados <strong>só neste navegador, neste computador</strong>. Use <strong>Backup</strong> com frequência e <strong>Restaurar</strong> para levar os relatórios a outro computador.';$('#list').before(n);
+ const n=document.createElement('p');n.className='bnote';n.id='bnote';$('#list').before(n);
  const b=document.createElement('button');b.className='btn';b.id='bBak';b.textContent='Backup';$('#bNew').before(b);
  const r=document.createElement('label');r.className='btn';r.id='bRest';r.innerHTML='Restaurar<input type="file" accept=".json,application/json" hidden>';$('#bNew').before(r);
- b.onclick=async()=>{const all=await req(store('readonly').getAll());await save(`backup-laudos-${today()}.json`,new Blob([JSON.stringify(all)],{type:'application/json'}));toast(all.length===1?'1 relatório no backup.':all.length+' relatórios no backup.')};
- r.querySelector('input').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const arr=JSON.parse(await f.text());const list=Array.isArray(arr)?arr.map(x=>x.dados?{...x.dados,id:x.id}:x):[];let n2=0;
-  for(const x of list){if(!x||typeof x.id!=='string'||!/^[a-z0-9]{4,40}$/.test(x.id))continue;const old=await req(store('readonly').get(x.id));if(!old||(x.updatedAt||0)>=(old.updatedAt||0)){await req(store('readwrite').put(x));n2++}}
-  reports=await req(store('readonly').getAll());renderList();toast(n2===1?'1 relatório restaurado.':n2+' relatórios restaurados.')}catch(err){toast('Arquivo de backup inválido.')}}}
+ b.onclick=async()=>{b.disabled=true;try{const all=await allFull();await save(`backup-laudos-${today()}.json`,new Blob([JSON.stringify(all)],{type:'application/json'}));toast(all.length===1?'1 relatório no backup.':all.length+' relatórios no backup.')}catch(e){toast(e.message)}b.disabled=false};
+ r.querySelector('input').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const arr=JSON.parse(await f.text());const list=(Array.isArray(arr)?arr:[]).map(x=>x&&x.dados?{...x.dados,id:x.id}:x).filter(x=>x&&typeof x.id==='string'&&/^[a-z0-9]{4,40}$/.test(x.id));
+  let n2=0;for(const x of list){const old=reports.find(o=>o.id===x.id);if(!old||(x.updatedAt||0)>=(old.updatedAt||0)){await saveRep(x);upsert(x);n2++}}renderList();toast(n2===1?'1 relatório restaurado.':n2+' relatórios restaurados.')}catch(err){toast(err.message||'Arquivo de backup inválido.')}}}
+async function migrateUI(){if(!SHARED||$('#bMig'))return;const loc=await localAll();const novos=loc.filter(x=>!reports.some(r=>r.id===x.id));if(!novos.length)return;
+ const b=document.createElement('button');b.className='btn';b.id='bMig';b.textContent=`Enviar ${novos.length} relatório${novos.length>1?'s':''} deste navegador para o banco`;$('#bnote').after(b);
+ b.onclick=async()=>{b.disabled=true;let n2=0;try{for(const x of novos){await saveRep(x);upsert(x);n2++}toast(n2+' enviado(s) para o banco compartilhado.');b.remove();renderList()}catch(e){toast(e.message);b.disabled=false}}}
+
+/* ---------- Usuários e senha (banco compartilhado) ---------- */
+function umClose(){$('#um').innerHTML=''}
+$('#um').addEventListener('click',e=>{if(e.target.classList.contains('um')||e.target.dataset.x==='close')umClose()});
+async function usersModal(){const{data:users,error}=await sb.from('profiles').select('id,nome,email,admin,ativo').order('nome');if(error){toast(error.message);return}
+ $('#um').innerHTML=`<div class="um" role="dialog" aria-modal="true"><div><h3>Usuários</h3>
+ <p class="muted" style="font-size:14px;margin-top:0">Para criar um usuário: no Supabase, abra <strong>Authentication → Users → Add user</strong>, informe e-mail e senha e marque <strong>Auto Confirm User</strong>. Ele aparece aqui desativado: clique em <strong>Ativar</strong>. Para trocar a senha de alguém, use o mesmo painel do Supabase.</p>
+ ${users.map(u=>`<div class="row"><div><input class="un" data-un="${esc(u.id)}" value="${esc(u.nome)}" aria-label="Nome" style="min-height:36px;padding:4px 8px;width:100%;max-width:260px"><br><small>${esc(u.email||'')}${u.admin?' · administrador':''}${u.ativo?'':' · <strong style="color:var(--warn)">desativado</strong>'}</small></div><div class="acts">${u.id===me.id?'<small class="muted">você</small>':`<button data-ua="${esc(u.id)}" data-v="${u.ativo?0:1}">${u.ativo?'Desativar':'Ativar'}</button><button data-uadm="${esc(u.id)}" data-v="${u.admin?0:1}">${u.admin?'Tirar admin':'Tornar admin'}</button>`}</div></div>`).join('')}
+ <div class="tools" style="justify-content:flex-end"><button type="button" class="btn" data-x="close">Fechar</button></div></div></div>`;
+ const upd=async(id,patch)=>{const{error}=await sb.from('profiles').update(patch).eq('id',id);if(error)toast(error.message);else usersModal()};
+ $('#um').querySelectorAll('[data-ua]').forEach(b=>b.onclick=()=>upd(b.dataset.ua,{ativo:b.dataset.v==='1'}));
+ $('#um').querySelectorAll('[data-uadm]').forEach(b=>b.onclick=()=>upd(b.dataset.uadm,{admin:b.dataset.v==='1'}));
+ $('#um').querySelectorAll('[data-un]').forEach(i=>i.onchange=async()=>{const{error}=await sb.from('profiles').update({nome:i.value.trim()}).eq('id',i.dataset.un);if(error)toast(error.message);else{toast('Nome salvo.');if(i.dataset.un===me.id){me.nome=i.value.trim();setMe(me)}}});
+}
+$('#bUsers').addEventListener('click',usersModal);
+$('#bPass').addEventListener('click',()=>{$('#um').innerHTML=`<div class="um" role="dialog" aria-modal="true"><div><h3>Trocar minha senha</h3><form id="fPass"><label>Senha atual<input id="pA" type="password" autocomplete="current-password" required></label><label>Nova senha (mínimo 8)<input id="pN" type="password" minlength="8" autocomplete="new-password" required></label><label>Repita a nova senha<input id="pC" type="password" minlength="8" autocomplete="new-password" required></label><p class="err" id="pErr" style="grid-column:1/-1"></p><div class="tools" style="grid-column:1/-1;margin:0;justify-content:flex-end"><button type="button" class="btn" data-x="close">Cancelar</button><button class="btn pri">Trocar senha</button></div></form></div></div>`;$('#pA').focus();
+ $('#fPass').onsubmit=async e=>{e.preventDefault();if($('#pN').value!==$('#pC').value){$('#pErr').textContent='As duas senhas novas não são iguais.';return}
+  const{error:e1}=await sb.auth.signInWithPassword({email:me.email,password:$('#pA').value});if(e1){$('#pErr').textContent='A senha atual está incorreta.';return}
+  const{error:e2}=await sb.auth.updateUser({password:$('#pN').value});if(e2){$('#pErr').textContent=e2.message;return}umClose();toast('Senha alterada.')}});
 
 
 function upsert(rep){const i=reports.findIndex(r=>r.id===rep.id);if(i<0)reports.push(rep);else reports[i]=rep}
@@ -399,6 +471,7 @@ $('#tabList').addEventListener('click',()=>show('list'));
 $('#tabEdit').addEventListener('click',()=>cur&&show('edit'));
 function open(r,isNew){cur=r;r.tipo=MODELS[r.tipo]?r.tipo:'EEG-1200';for(const k of['m','chk','obs','amb','fim','id_','sig','adj'])r[k]=r[k]||{};r.equip=r.equip||[];r.sig.exec=r.sig.exec||{};r.sig.resp=r.sig.resp||{};r.id_.empresa=r.id_.empresa||'biomed';
  if(r.id_.tecnico&&!r.sig.exec.nome)r.sig.exec.nome=r.id_.tecnico;
+ for(const k of['exec','resp'])if(r.sig[k].reg)r.sig[k].reg=regFix(r.sig[k].reg);
  const F=flat(r);curTest=F.tests[0]?.k||'';$('#tabEdit').disabled=false;$('#saveSt').textContent=isNew?'Novo relatório — ainda não salvo':'Salvo';renderForm();show('edit')}
 
 /* ---------- Editor ---------- */
@@ -408,7 +481,7 @@ function segBtns(path,val,x){const o=[['ok',okTxt(x)],['fail',failTxt(x)],['na',
 function catalog(){const seen=new Set(cur.equip.map(e=>e.d)),out=[];const add=(d,c)=>{if(d&&!seen.has(d)){seen.add(d);out.push([d,c])}};
  co(cur).cat.forEach(([d,c])=>add(d,c));for(const r of reports)if(r.id_?.empresa===cur.id_.empresa)(r.equip||[]).forEach(e=>add(e.d,e.c));for(const k in CO)CO[k].cat.forEach(([d,c])=>add(d,c));return out}
 function sigCard(k,title){const s=cur.sig[k]||{},ok=typeof s.img==='string'&&s.img.startsWith('data:image/png;base64,');
- return`<div class="sig"><h3>${title}</h3><div class="fields"><label>Nome<input data-p="sig.${k}.nome" list="${k==='exec'?'dlExec':'dlResp'}" value="${esc(s.nome||'')}"></label><label>Registro (CRT / CREA)<input data-p="sig.${k}.reg" value="${esc(s.reg||'')}"></label></div>
+ return`<div class="sig"><h3>${title}</h3><div class="fields"><label>Nome<input data-p="sig.${k}.nome" list="${k==='exec'?'dlExec':'dlResp'}" value="${esc(s.nome||'')}"></label><label>Registro (CFT / CREA)<input data-p="sig.${k}.reg" value="${esc(s.reg||'')}"></label></div>
  ${ok?`<div class="signed"><img src="${esc(s.img)}" alt="Assinatura de ${esc(s.nome||'')}"></div><span class="stamp">Assinado eletronicamente em ${stampTxt(s.at)}${s.byName?' · '+esc(s.byName):''}</span><div class="tools" style="margin:0"><button class="btn gh" data-unsign="${k}">Refazer assinatura</button></div>`
  :`<div class="pad"><canvas id="pad-${k}" width="600" height="180"></canvas><span>Assine aqui com o dedo, a caneta ou o mouse</span></div><div class="tools" style="margin:0"><button class="btn" data-clr="${k}">Limpar</button><button class="btn pri" data-sign="${k}">Confirmar assinatura</button></div>`}</div>`}
 function renderForm(){
@@ -526,7 +599,7 @@ function templateRows(tipo,empresa){const M=MODELS[tipo],r={tipo,secs:M.secs},F=
  F.adj.forEach(a=>{a.rows.forEach((row,i)=>rows.push([`adj.${a.k}.${i}`,`${a.t} · ${row.l}${row.vr?' '+row.vr:''} (${row.u}) [${row.std}]`,'']));if(a.obs)rows.push([`obs.${a.k}`,`${a.t} · OBS`,''])});
  AMB.forEach(([k,l])=>rows.push(['amb.'+k,l,'']));
  const cat=CO[empresa].cat;for(let i=1;i<=6;i++){rows.push([`equip.${i}.d`,`Instrumento ${i} (descrição, marca, modelo, nº de série)`,cat[i-1]?.[0]||'']);rows.push([`equip.${i}.c`,`Instrumento ${i} · certificado de calibração Nº`,cat[i-1]?.[1]||''])}
- rows.push(['fim.proxima','Data recomendada para nova verificação (dd/mm/aaaa; em branco = 1 ano depois, menos 1 dia)',''],['fim.conclusao','Parecer técnico (opcional)',''],['sig.exec.nome','Técnico executor · nome',''],['sig.exec.reg','Técnico executor · registro (CRT)',''],['sig.resp.nome','Responsável técnico · nome',PEOPLE.resp[0][0]],['sig.resp.reg','Responsável técnico · registro (CREA)',PEOPLE.resp[0][1]]);
+ rows.push(['fim.proxima','Data recomendada para nova verificação (dd/mm/aaaa; em branco = 1 ano depois, menos 1 dia)',''],['fim.conclusao','Parecer técnico (opcional)',''],['sig.exec.nome','Técnico executor · nome',''],['sig.exec.reg','Técnico executor · registro (CFT)',''],['sig.resp.nome','Responsável técnico · nome',PEOPLE.resp[0][0]],['sig.resp.reg','Responsável técnico · registro (CREA)',PEOPLE.resp[0][1]]);
  return rows}
 async function needXLSX(){if(!window.XLSX)await loadScript('vendor/xlsx.full.min.js')}
 $('#bTpl').addEventListener('click',async()=>{const t=$('#impMod').value,c=$('#impCo').value,rows=templateRows(t,c);const b=$('#bTpl');b.disabled=true;
@@ -566,10 +639,71 @@ function buildFromRows(allRows,nome,dCo,dTipo,src){
   else if(p[0]==='sig'&&(p[1]==='exec'||p[1]==='resp')&&(p[2]==='nome'||p[2]==='reg')){r.sig[p[1]][p[2]]=v}}
  if(Object.keys(eq).length||'equip.1.d' in map)r.equip=Object.keys(eq).sort((a,b)=>a-b).map(i=>({d:eq[i].d||'',c:eq[i].c||''})).filter(x=>x.d||x.c);
  if(!map['fim.proxima'])r.fim.proxima=nextDue(r.id_.data);
+ for(const k of['exec','resp'])if(r.sig[k].reg)r.sig[k].reg=regFix(r.sig[k].reg);
  if(r.sig.exec.nome&&!r.sig.exec.reg)r.sig.exec.reg=personReg('exec',r.sig.exec.nome)||'';
  r.src={nome,em:Date.now(),...src};return{r,warn,used}}
+
+/* ---------- Leitura das planilhas de campo (Nihon Kohden) ---------- */
+const numLike=c=>{if(typeof c==='number')return isFinite(c)?c:null;const t=String(c??'').trim();return/^-?\d+([.,]\d+)?$/.test(t)?Number(t.replace(',','.')):null};
+const fmtN=n=>String(Math.round(n*100)/100);
+function fromNK(wb,fname,dTipo){
+ const grid=ws=>{const cells=Object.keys(ws).filter(k=>k[0]!=='!').map(k=>[XLSX.utils.decode_cell(k),ws[k]]);let mr=0,mc=0;cells.forEach(([a])=>{mr=Math.max(mr,a.r);mc=Math.max(mc,a.c)});mr=Math.min(mr,2000);mc=Math.min(mc,60);
+  const raw=Array.from({length:mr+1},()=>Array(mc+1).fill('')),txt=Array.from({length:mr+1},()=>Array(mc+1).fill(''));cells.forEach(([a,c])=>{if(a.r>mr||a.c>mc)return;txt[a.r][a.c]=c.w??String(c.v??'');if(!c.f)raw[a.r][a.c]=c.v??''});return{raw,txt}};
+ const sh=wb.SheetNames.map(n=>({n,...grid(wb.Sheets[n])}));
+ const all=sh.flatMap(x=>x.txt.flat().map(String)).join('\n');
+ let tipo=null;for(const src of [all,fname]){const m=String(src).match(/\b(EEG|MEB)[-\s]?(\d{4})/i);if(m&&MODELS[`${m[1].toUpperCase()}-${m[2]}`]){tipo=`${m[1].toUpperCase()}-${m[2]}`;break}}
+ tipo=tipo||dTipo;const F=flat({tipo}),out=[['meta.modelo','',tipo]],have=new Set();
+ const put=(k,v)=>{v=String(v??'').trim();if(v&&v!=='-'&&!have.has(k)){have.add(k);out.push([k,'',v])}};
+ // Identificação
+ for(const x of sh)for(const row of x.txt)for(const c of row){const t=String(c).replace(/\s+/g,' ').trim();if(!t)continue;let m;
+  if(m=t.match(/^cliente\s*:\s*(.+)$/i))put('id.cliente',m[1]);
+  if(m=t.match(/^(?:cnpj|cpf)[^:]*:\s*(.+)$/i))put('id.doc',m[1]);
+  if(m=t.match(/^endere[çc]o\s*:\s*(.+)$/i))put('id.endereco',m[1]);
+  if(m=t.match(/^cep\s*:\s*(.+)$/i))put('id.cep',m[1]);
+  if(m=t.match(/^equipamento verificado\s*:\s*(.+)$/i))put('id.equipamento',m[1]);
+  if(m=t.match(/^marca\s*:\s*(.+)$/i))put('id.marca',m[1]);
+  if(m=t.match(/^modelo\s*:\s*(.+?)(?=\s+vers[aã]o|\s+n[°ºo]\.?\s*(de\s*)?s[ée]rie|$)/i))put('id.modelo',m[1]);
+  if(m=t.match(/vers[aã]o\s*(?:de\s*)?software\s*:?\s*([^\s:]+(?:\s[^\sN:][^\s:]*)?)/i)){const v=m[1].replace(/^n[°º]$/i,'');if(!/^n[°º]/i.test(v))put('id.software',v)}
+  if(m=t.match(/n[°ºo]\.?\s*(?:de\s*)?s[ée]rie\s*:?\s*([A-Z0-9][A-Z0-9-]*)/i))put('id.serie',m[1]);
+  if(m=t.match(/reg\.?\s*n[°ºo]?\.?\s*:?\s*(\d[\d\/.-]*)/i))put('id.reg',m[1]);
+  if(m=t.match(/data[^:]*:\s*(\d{1,2}\/\d{1,2}\/\d{2,4})/i))put('id.data',m[1])}
+ {const m=fname.match(/(?:^|[_\s-])N[-_]?S[_\s-]+([A-Z0-9]+)/i);if(m)put('id.serie',m[1])}
+ // Itens de verificação (rótulo numa célula, resposta na próxima preenchida)
+ const key=t=>norm(t).replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+ const items=[];F.chk.forEach(g=>g.items.forEach((x,i)=>items.push({k:g.k+i,n:key(x.l)})));
+ const sim=(a,b)=>{const A=a.split(' '),B=new Set(b.split(' '));return A.filter(w=>B.has(w)).length/Math.max(A.length,B.size)};
+ const findItem=t=>{const n=key(t);if(n.length<4)return null;return items.find(x=>x.n===n)||items.find(x=>n.length>=10&&(x.n.startsWith(n)||n.startsWith(x.n)))||items.find(x=>x.n.replace(/ /g,'')===n.replace(/ /g,''))||(n.split(' ').length>=3?items.find(x=>sim(n,x.n)>=.75):null)};
+ for(const x of sh)for(const row0 of x.raw){const row=row0.map(v=>v instanceof Date?'':String(v));for(let i=0;i<row.length;i++){const t=String(row[i]).trim();if(!t)continue;
+   let m;if(m=t.match(/^obs\s*:?\s*(.*)$/i)){const rest=(m[1]||row.slice(i+1).find(v=>String(v).trim())||'').trim();if(/integridade/i.test(x.n)&&rest)put('obs.fis',rest);break}
+   if(m=t.match(/^descri[çc][aã]o do erro\s*:?\s*(.*)$/i)){const rest=(m[1]||row.slice(i+1).find(v=>String(v).trim())||'').trim();if(rest)put('obs.op',rest);break}
+   const it=findItem(t);if(it){const v=row.slice(i+1).map(v=>String(v).trim()).find(Boolean);if(v)put('chk.'+it.k,v);break}}}
+ // Medições por canal (EEG): usa a média (último número da linha)
+ const testOf=n=>{const t=norm(n);if(/diferencial/.test(t))return'dif';if(/comum/.test(t))return'cm';if(/imp/.test(t)){const m=t.match(/(\d+)(?:[.,]\d+)?\s*k/);return m?'imp'+(+m[1]):null}if(/noise|ruido/.test(t))return'noise';return null};
+ for(const x of sh){const tk=testOf(x.n+' '+(x.txt.flat().find(c=>String(c).trim())||''));const T=tk&&F.tests.find(t=>t.k===tk);if(!T)continue;
+  const hi=x.txt.findIndex(r=>r.some(c=>/eletrodo/i.test(String(c))));const mcols=hi<0?[]:x.txt[hi].map((c,i)=>/medida/i.test(String(c))&&!/m[ée]dia/i.test(String(c))?i:-1).filter(i=>i>=0);
+  for(const row of x.raw){const ch=String(row.find(c=>String(c).trim())??'').trim().toUpperCase();if(!T.ch.includes(ch))continue;
+   let nums=(mcols.length?mcols.map(i=>numLike(row[i])):row.slice(1).map(numLike)).filter(v=>v!==null);if(!mcols.length&&nums.length>1)nums=nums.slice(-1);if(nums.length)put(`m.${T.k}.${ch}`,fmtN(nums.reduce((a,b)=>a+b,0)/nums.length))}}
+ // Ajustes (MEB): blocos identificados pelos títulos
+ const adjK=new Set(F.adj.map(a=>a.k));let audN=0;
+ for(const x of sh){let blk=/ganho/i.test(x.n)?'gain':null,eleI=0,corI=0;
+  for(let ri=0;ri<x.raw.length;ri++){const row=x.raw[ri],tr=x.txt[ri]||[];const first=String(tr.find(c=>String(c).trim())||'').trim(),nf=norm(first);
+   if(/ajuste de ganho/.test(nf))blk='gain';else if(/intensidade de estimulo auditivo/.test(nf)){audN++;blk=audN===1?'aud':'aud2'}else if(/estimulacao eletrica|estimulo eletrico/.test(nf)){if(blk!=='ele'){blk='ele';eleI=0}}else if(/corrente de saida/.test(nf)){blk='cor';corI=0}else if(/estimulacao visual/.test(nf))blk='vis';else if(/medidas? (de )?temperatura/.test(nf))blk='temp';else if(/condicoes ambientais/.test(nf))blk=null;
+   const nums=row.map(numLike);const firstNum=(from=1)=>{for(let i=from;i<nums.length;i++)if(nums[i]!==null)return nums[i];return null};
+   const blkOk=blk&&adjK.has(blk);let m;
+   if(blkOk&&blk==='gain'&&(m=nf.match(/^canal\s*(\d+)/))){const v=firstNum();if(v!==null)put(`adj.gain.${+m[1]-1}`,fmtN(v))}
+   else if(blkOk&&(blk==='aud'||blk==='aud2')&&/^(estimulo|mascaramento)/.test(nf)){const v=firstNum();if(v!==null)put(`adj.${blk}.${/^mascar/.test(nf)?1:0}`,fmtN(v))}
+   else if(blkOk&&blk==='ele'&&/^(somato|estimulo)/.test(nf)){const v=firstNum();if(v!==null)put(`adj.ele.${eleI}`,fmtN(v));eleI++}
+   else if(blkOk&&blk==='cor'&&/^somato/.test(nf)){const v=firstNum(2);if(v!==null)put(`adj.cor.${corI}`,fmtN(v));corI++}
+   else if(blkOk&&blk==='vis'&&/^lado/.test(nf)){const v=firstNum();if(v!==null)put(`adj.vis.${/esquerdo/.test(nf)?1:0}`,fmtN(v))}
+   else if(blkOk&&blk==='temp'&&/\d/.test(nf)&&!/escala/.test(nf)){const v=firstNum();if(v!==null)put('adj.temp.0',fmtN(v))}}}
+ // Condições ambientais
+ for(const x of sh)for(const tr of x.txt){const first=norm(tr[0]||tr.find(c=>String(c).trim())||'');const v=String(tr.slice(1).find(c=>String(c).trim())||'').trim();if(!v)continue;
+  if(/^temperatura ambiente/.test(first))put('amb.temp',/^[\d.,]+$/.test(v)?v.replace('.',',')+' °C':v);
+  else if(/^umidade relativa/.test(first))put('amb.umid',/^[\d.,]+$/.test(v)?v+'%':v);
+  else if(/^tensao do equipamento/.test(first))put('amb.tensao',/^[\d.,]+$/.test(v)?v+' V':v.replace(/v$/i,' V').replace(/\s+V/,' V'))}
+ return out}
 async function importFiles(files){const res=[];
- for(const file of files){try{if(file.size>2e6)throw new Error('arquivo grande demais');const buf=await file.arrayBuffer();let rows,src;if(/\.xlsx?$/i.test(file.name)){await needXLSX();const wb=XLSX.read(buf,{type:'array',cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''}).map(r=>r.map(c=>c instanceof Date?(d2=>`${pad2(d2.getDate())}/${pad2(d2.getMonth()+1)}/${d2.getFullYear()}`)(new Date(c.getTime()+432e5)):c));const u=new Uint8Array(buf);let bs='';for(let i=0;i<u.length;i+=32768)bs+=String.fromCharCode.apply(null,u.subarray(i,i+32768));src={b64:btoa(bs)}}else{const text=decodeFile(buf);rows=parseCSV(text);src={texto:text}}const{r,warn,used}=buildFromRows(rows,file.name,$('#impCo').value,$('#impMod').value,src);await saveRep(JSON.parse(JSON.stringify(r)));upsert(r);const v=verdict(r);res.push({ok:1,name:file.name,r,warn,used,v})}catch(err){res.push({ok:0,name:file.name,err:err.message==='auth'?'faça login de novo':err.message})}}
+ for(const file of files){try{if(file.size>2e6)throw new Error('arquivo grande demais');const buf=await file.arrayBuffer();let rows,src;if(/\.xlsx?$/i.test(file.name)){await needXLSX();const wb=XLSX.read(buf,{type:'array',cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''}).map(r=>r.map(c=>c instanceof Date?(d2=>`${pad2(d2.getDate())}/${pad2(d2.getMonth()+1)}/${d2.getFullYear()}`)(new Date(c.getTime()+432e5)):c));if(norm(rows[0]?.[0])!=='codigo')rows=fromNK(wb,file.name,$('#impMod').value);const u=new Uint8Array(buf);let bs='';for(let i=0;i<u.length;i+=32768)bs+=String.fromCharCode.apply(null,u.subarray(i,i+32768));src={b64:btoa(bs)}}else{const text=decodeFile(buf);rows=parseCSV(text);src={texto:text}}const{r,warn,used}=buildFromRows(rows,file.name,$('#impCo').value,$('#impMod').value,src);await saveRep(JSON.parse(JSON.stringify(r)));upsert(r);const v=verdict(r);res.push({ok:1,name:file.name,r,warn,used,v})}catch(err){res.push({ok:0,name:file.name,err:err.message==='auth'?'faça login de novo':err.message})}}
  renderList();dlgFn=null;
  $('#modal').innerHTML=`<div class="modal" role="dialog" aria-modal="true"><div><h3>Importação concluída</h3>${res.map(x=>x.ok?`<div class="ires"><strong>${esc(x.name)}</strong><br>${esc(x.r.tipo)} · ${esc(x.r.id_.cliente||'sem cliente')} · ${x.v.pend?`<span style="color:var(--warn)">faltam ${x.v.pend} itens</span>`:'todos os itens preenchidos'}${x.v.fail?` · <span style="color:var(--bad)">${x.v.fail} fora da tolerância</span>`:''} · <strong>aguardando assinaturas</strong>${x.warn.length?`<br><small style="color:var(--warn)">${x.warn.slice(0,5).map(esc).join('<br>')}${x.warn.length>5?'<br>…':''}</small>`:''}<br><button class="lnk" data-go2="${esc(x.r.id)}">Abrir para revisar e assinar</button></div>`:`<div class="ires"><strong>${esc(x.name)}</strong><br><span style="color:var(--bad)">Não importado: ${esc(x.err)}</span></div>`).join('')}<div class="tools"><button class="btn pri" data-m="no">Fechar</button></div></div></div>`}
 $('#impFile').addEventListener('change',e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)importFiles(fs)});
@@ -623,18 +757,18 @@ $('#bPdf').addEventListener('click',async()=>{
   // 1 Identificação
   const docLab=/^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/.test((cur.id_.doc||'').trim())?'CPF':'CNPJ';
   h1('1','Identificação');
-  const panel=(x,w,title,rows,draw,Hf)=>{const iw=w-10;const meas=rows.map(r=>{font('normal',10.5);const cells=r.map(([l,val,fr])=>({l,fr,ls:doc.splitTextToSize(String(val||'—'),iw*fr-3)}));return{cells,h:4+Math.max(...cells.map(c=>c.ls.length))*4.7+3.2}});const H=Hf||8+3+meas.reduce((a,m)=>a+m.h,0)+1;if(!draw)return H;
-   doc.setFillColor(...BLUE);doc.rect(x,y,w,8,'F');font('bold',9.5,[255,255,255]);doc.text(title.toUpperCase(),x+5,y+5.4);doc.setFillColor(...LB);doc.rect(x,y+8,w,H-8,'F');
-   let cy=y+8+4;meas.forEach(m=>{let cx=x+5;m.cells.forEach(c=>{font('bold',7.5,[70,95,130]);doc.text(c.l.toUpperCase(),cx,cy+2.6);font('normal',10.5);doc.text(c.ls,cx,cy+7.3,{lineHeightFactor:1.3});cx+=iw*c.fr});cy+=m.h});return H};
-  const pw=(CW-5)/2;
-  const cli=[[['Cliente',cur.id_.cliente,1]],[[docLab,cur.id_.doc,.55],['CEP',cur.id_.cep,.45]],[['Endereço',cur.id_.endereco,1]]];
-  const eqp=[[['Equipamento verificado',cur.id_.equipamento,1]],[['Marca',cur.id_.marca,.5],['Modelo',cur.id_.modelo,.5]],[['Versão do software',cur.id_.software,.5],['Nº de série',cur.id_.serie,.5]],[['Data da verificação',brDate(cur.id_.data),1]]];
-  const PH=Math.max(panel(L,pw,'Cliente',cli,false),panel(L+pw+5,pw,'Equipamento verificado',eqp,false));ensure(PH+6);panel(L,pw,'Cliente',cli,true,PH);panel(L+pw+5,pw,'Equipamento verificado',eqp,true,PH);y+=PH+LH*1.6;
+  const kv=(items)=>{ensure(LH);let x=L;const gap=8;items.forEach(([l,v,w],i)=>{const lab=l+': ';font('bold',11);const lw=doc.getTextWidth(lab);doc.text(lab,x,y);font('normal',11);const val=String(v||'—');
+    if(items.length===1){const ls=doc.splitTextToSize(val,CW-lw);doc.text(ls[0],x+lw,y);for(let j=1;j<ls.length;j++){y+=LH*.85;ensure(LH);doc.text(ls[j],L,y)}}else{doc.text(doc.splitTextToSize(val,w-lw-gap)[0]||'',x+lw,y);x+=w}});y+=LH};
+  kv([['Cliente',cur.id_.cliente]]);kv([[docLab,cur.id_.doc,95],['CEP',cur.id_.cep,65]]);kv([['Endereço',cur.id_.endereco]]);
+  y+=2;kv([['Equipamento verificado',cur.id_.equipamento,95],['Marca',cur.id_.marca,65]]);
+  kv([['Modelo',cur.id_.modelo,50],['Versão software',cur.id_.software,55],['Nº de série',cur.id_.serie,55]]);kv([['Data da verificação',brDate(cur.id_.data)]]);
+  y+=LH*.8;
   // Seções do modelo
   let n=1;
   for(const s of M.secs){n++;
    if(s.c){h1(n,s.c.t,Math.min(40+s.c.items.length*6.4,LIM-TOP));chkQuadro(s.c)}
    else if(s.t){const t=EEGT[s.t];doc.addPage();y=TOP;h1(n,t.h);chanTable(t)}
+   else if(s.a){ensure(22+s.a.rows.length*5.2+14+LH*2);h1(n,s.a.t,0);adjTable(s.a)}
    else if(s.g){if(s.page){doc.addPage();y=TOP}h1(n,s.g,40);s.ch.forEach((c,j)=>{const nn=`${n}.${j+1}`;
      if(c.c){h2(nn,c.c.t,Math.min(36+c.c.items.length*6.4,LIM-TOP));chkQuadro(c.c)}
      else if(c.t){const t=EEGT[c.t];ensure(rowsH(t.ch.length)+LH*(t.method?4:1.4));h2(nn,t.h,0);if(t.method)para('Método: '+t.method);chanTable(t)}
@@ -648,7 +782,7 @@ $('#bPdf').addEventListener('click',async()=>{
   ensure(70);font('normal',12);doc.text(`Rio de Janeiro, ${extenso(cur.id_.data)}.`,R,y,{align:'right'});y+=40;
   [['exec',L,'Técnico executor'],['resp',L+90,'Responsável técnico']].forEach(([k,x,role])=>{const s=cur.sig[k]||{};
    if(typeof s.img==='string'&&s.img.startsWith('data:image/png'))doc.addImage(s.img,'PNG',x+5,y-21,60,18);
-   doc.setDrawColor(30);doc.setLineWidth(.3);doc.line(x,y,x+70,y);font('normal',10);doc.text(s.nome||'',x+35,y+4.8,{align:'center'});doc.text(s.reg||'',x+35,y+9.3,{align:'center'});font('bold',10);doc.text(role,x+35,y+13.8,{align:'center'});
+   doc.setDrawColor(30);doc.setLineWidth(.3);doc.line(x,y,x+70,y);font('normal',10);doc.text(s.nome||'',x+35,y+4.8,{align:'center'});doc.text(regFix(s.reg),x+35,y+9.3,{align:'center'});font('bold',10);doc.text(role,x+35,y+13.8,{align:'center'});
    if(s.at){font('normal',7.5,[90,90,90]);doc.text(`Assinado eletronicamente em ${stampTxt(s.at)}`,x+35,y+18,{align:'center'})}});
   const np=doc.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.addImage(logo,'JPEG',L,8,CW,lh);
    doc.setDrawColor(...BLUE);doc.setLineWidth(.6);doc.line(L,8+lh+1.5,R,8+lh+1.5);font('normal',9,BLUE);doc.text(`Reg. Nº ${reg}`,L,8+lh+6);doc.text(`Página ${i} de ${np}`,R,8+lh+6,{align:'right'});
