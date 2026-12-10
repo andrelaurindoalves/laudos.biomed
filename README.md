@@ -54,6 +54,11 @@ Envie o novo `index.html` (e outros arquivos que vierem no pacote) pelo **Add fi
 - **Lembrete de backup:** o administrador vê há quantos dias foi baixado o último **Backup**. Guarde o arquivo fora do Supabase.
 - **Projeto sempre ativo:** a tarefa `.github/workflows/manter-ativo.yml` consulta o banco duas vezes por semana. O GitHub desliga tarefas agendadas após 60 dias sem alterações no repositório; se receber esse e-mail, reative em **Actions**.
 
+## 7.1 Solicitações ao administrador
+- Somente o **administrador** exclui relatórios, altera ou reabre relatórios concluídos e gerencia usuários.
+- Os demais usuários pedem pelo app: **Solicitar exclusão** (na lista) ou **Solicitar alteração** (no relatório concluído), informando o motivo.
+- O administrador vê os pedidos no botão **Solicitações (N)**, no topo, e aprova ou recusa. Ao aprovar, o app exclui o relatório ou o reabre como rascunho.
+
 ## 8. Código-fonte
 O `index.html` é montado a partir da pasta `src/`:
 ```

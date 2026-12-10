@@ -26,6 +26,8 @@ select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius
 .ag .cell label{flex-wrap:wrap}.ag .cell label small{white-space:normal}
 .rob{padding:12px 16px;border-radius:10px;background:var(--warnb);color:var(--warn);font-weight:600;margin:0 0 20px}
 .bkw{color:var(--warn)}
+.login .logos img{height:56px!important;max-width:85%!important}
+.who button.alerta{background:#fff;color:var(--prd);font-weight:700}
 </style>
 '''
 IMP='''  <section class="imp" aria-label="Importar planilha">
@@ -44,6 +46,7 @@ def build(shell_path,store,savef,jspdf,out,extra=None,xlsx=''):
     pre=pre.replace('placeholder="Buscar por cliente, Reg. Nº, nº de série ou técnico"','placeholder="Buscar por cliente, Reg. Nº, modelo, nº de série ou técnico"')
     pre=pre.replace('.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}','.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}')
     pre=pre.replace('<button class="btn" id="bCsv">','<button class="btn" id="bDraft">Salvar rascunho</button>\n  <button class="btn" id="bCsv">',1)
+    pre=pre.replace('<img src="assets/biomed-logo.jpg" alt="Biomed"><img src="assets/eletromed-logo.jpg" alt="Eletromed"></div>','<img src="assets/biomed-login.png" alt="Biomed"></div>',1)
     if extra: pre=extra(pre)
     js=core.replace('/*@@STORE@@*/',open(store).read()).replace('/*@@SAVE@@*/',open(savef).read()).replace('/*@@JSPDF@@*/',jspdf).replace('/*@@XLSXURL@@*/',xlsx)
     open(out,'w').write(pre+'<script>\n'+js+'\n'+post)
