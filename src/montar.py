@@ -32,6 +32,7 @@ select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius
 .aviso-inat{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:80;background:var(--warnb);color:var(--warn);font-weight:600;padding:12px 18px;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.18);max-width:92vw;text-align:center}
 .ap p{font-size:14px;line-height:1.55;margin:0 0 10px}
 .quando{display:inline-block;margin-top:4px;font-size:12.5px;color:var(--mut)}
+.login label.lembra{display:flex;flex-direction:row;align-items:flex-start;gap:10px;font-size:14px;line-height:1.35;cursor:pointer}.login label.lembra input{width:20px;height:20px;min-height:0;margin:2px 0 0;flex:none}.login label.lembra small{display:block;font-size:12.5px;opacity:.8;margin-top:2px}
 .um.fixo,#um .um:has(#apT){z-index:45}
 </style>
 '''

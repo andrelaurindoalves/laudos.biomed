@@ -81,7 +81,7 @@ python3 src/montar.py
 
 - **Verificação em duas etapas:** administradores precisam do código de um aplicativo autenticador (Google ou Microsoft Authenticator). No primeiro acesso o site mostra um QR code. Se alguém perder o celular, apague o fator em Supabase → Authentication → Users → (usuário) → MFA factors, e a pessoa cadastra de novo no próximo acesso.
 - **Senha no primeiro acesso:** quem entra com a senha provisória é obrigado a criar uma senha pessoal (mínimo 10 caracteres).
-- **Saída automática:** após 30 minutos sem uso, o site desconecta. Ao sair, os dados locais do navegador são apagados.
+- **Saída automática:** após 30 minutos sem uso, o site desconecta. Quem marcar "Lembrar deste dispositivo" no login fica conectado por até 30 dias naquele aparelho, sem pedir o código de novo, e só é desconectado após 8 horas sem uso. "Sair" desfaz a opção. Ao sair, os dados locais do navegador são apagados.
 - **Prazo de guarda:** todo dia 1º o banco apaga versões do histórico e planilhas originais com mais de 5 anos e pedidos decididos com mais de 2 anos (`supabase/008_seguranca_lgpd.sql`). Os laudos ficam.
 - **Aviso de privacidade:** link na tela de login e no topo. Para mostrar o contato do encarregado, acrescente em `config.js`: `privacidade: { contato: 'Nome – e-mail' }`.
 - **Sem serviços externos:** fontes e bibliotecas são servidas pelo próprio site, e a política de segurança (CSP) só permite conexões com o Supabase.

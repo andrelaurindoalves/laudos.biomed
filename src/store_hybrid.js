@@ -27,7 +27,7 @@ async function initStore(){
  setInterval(()=>{if(me&&$('#vEdit').hidden)loadReports()},30000)}
 $('#fLogin').addEventListener('submit',async e=>{e.preventDefault();$('#lErr').textContent='';if(!sb)return;const b=e.target.querySelector('button');b.disabled=true;
  try{const{error}=await sb.auth.signInWithPassword({email:$('#lEmail').value.trim(),password:$('#lPass').value});if(error)throw new Error(/invalid login/i.test(error.message)?'E-mail ou senha incorretos.':/not confirmed/i.test(error.message)?'E-mail ainda não confirmado. Peça ao administrador para confirmar o usuário no Supabase.':error.message);
-  const u=await loadMe();$('#login').hidden=true;$('#lPass').value='';await portao(u);setMe(u);marcaAtividade();await loadReports()}catch(err){$('#lErr').textContent=err.message;$('#login').hidden=false}b.disabled=false});
+  const u=await loadMe();$('#login').hidden=true;$('#lPass').value='';await portao(u);try{if($('#lLembra')?.checked)localStorage.setItem(K_LEMBRA,String(Date.now()+LEMBRA_DIAS*864e5));else localStorage.removeItem(K_LEMBRA)}catch{}setMe(u);marcaAtividade();await loadReports()}catch(err){$('#lErr').textContent=err.message;$('#login').hidden=false}b.disabled=false});
 $('#bOut').addEventListener('click',()=>sair());
 function limitedEdit(){return SHARED&&!!me&&!me.admin&&me.papel==='administrativo'}
 async function saveRep(rep){if(SHARED&&limitedEdit()){const{data:atual,error:e0}=await sb.from('reports').select('dados').eq('id',rep.id).single();if(e0)throw sbErr(e0);const d=JSON.parse(JSON.stringify(atual.dados));d.id_=d.id_||{};d.fim=d.fim||{};for(const k of['reg','cliente','doc','cep','endereco','data'])if(rep.id_?.[k]!==undefined)d.id_[k]=rep.id_[k];if(rep.fim?.proxima!==undefined)d.fim.proxima=rep.fim.proxima;const{error}=await sb.from('reports').update({dados:d,atualizado:new Date().toISOString(),autor:me.id}).eq('id',rep.id);if(error)throw sbErr(error);return}
@@ -103,17 +103,19 @@ async function solModal(){const{data,error}=await sb.from('solicitacoes').select
  $('#um').querySelectorAll('[data-sno]').forEach(b=>b.onclick=()=>decide(b.dataset.sno,false))}
 
 /* ---------- Segurança (LGPD) ---------- */
-const INATIVO_MIN=30,AVISO_MIN=2,K_ATIV='laudos.ultimaAtividade';
+const INATIVO_MIN=30,AVISO_MIN=2,K_ATIV='laudos.ultimaAtividade',K_LEMBRA='laudos.lembrarAte',LEMBRA_DIAS=30,LEMBRA_INATIVO_H=8;
+const lembrado=()=>{try{return(+localStorage.getItem(K_LEMBRA)||0)>Date.now()}catch{return false}};
+const limiteInativo=()=>lembrado()?LEMBRA_INATIVO_H*60:INATIVO_MIN;
 let ultimaAtiv=Date.now(),avisoInativ=false;
 function marcaAtividade(){ultimaAtiv=Date.now();try{localStorage.setItem(K_ATIV,String(ultimaAtiv))}catch{}if(avisoInativ){avisoInativ=false;const a=$('#avInat');if(a)a.remove()}}
-function sessaoVencida(){try{const t=+localStorage.getItem(K_ATIV);return t>0&&Date.now()-t>INATIVO_MIN*60e3}catch{return false}}
+function sessaoVencida(){try{const l=+localStorage.getItem(K_LEMBRA)||0;if(l&&l<=Date.now())return true;const t=+localStorage.getItem(K_ATIV);return t>0&&Date.now()-t>limiteInativo()*60e3}catch{return false}}
 let ativThrottle=0;['pointerdown','keydown','wheel','touchstart','scroll'].forEach(ev=>addEventListener(ev,()=>{const n=Date.now();if(n-ativThrottle>15e3||avisoInativ){ativThrottle=n;marcaAtividade()}},{passive:true,capture:true}));
 setInterval(()=>{if(!SHARED||!me)return;let t=ultimaAtiv;try{t=Math.max(t,+localStorage.getItem(K_ATIV)||0)}catch{}const ocioso=Date.now()-t;
- if(ocioso>INATIVO_MIN*60e3){sair('inatividade');return}
- if(ocioso>(INATIVO_MIN-AVISO_MIN)*60e3&&!avisoInativ){avisoInativ=true;const d=document.createElement('div');d.id='avInat';d.className='aviso-inat';d.setAttribute('role','alert');d.textContent='Por segurança, você será desconectado em 2 minutos por falta de uso. Toque em qualquer lugar para continuar.';document.body.append(d)}},20e3);
+ const lim=limiteInativo();if(ocioso>lim*60e3){sair('inatividade');return}
+ if(ocioso>(lim-AVISO_MIN)*60e3&&!avisoInativ){avisoInativ=true;const d=document.createElement('div');d.id='avInat';d.className='aviso-inat';d.setAttribute('role','alert');d.textContent='Por segurança, você será desconectado em 2 minutos por falta de uso. Toque em qualquer lugar para continuar.';document.body.append(d)}},20e3);
 async function limpaLocal(){try{const loc=await localAll();if(loc.length&&!loc.every(x=>reports.some(r=>r.id===x.id)))return;try{idb?.close()}catch{}idb=null;indexedDB.deleteDatabase('laudos')}catch{}}
 async function sair(motivo){try{if(typeof timer!=='undefined'&&timer){clearTimeout(timer);timer=null;await persist()}}catch{}
- await limpaLocal();try{localStorage.removeItem(K_ATIV);sessionStorage.clear()}catch{}try{await sb?.auth.signOut({scope:'local'})}catch{}
+ await limpaLocal();try{localStorage.removeItem(K_ATIV);localStorage.removeItem(K_LEMBRA);sessionStorage.clear()}catch{}try{await sb?.auth.signOut({scope:'local'})}catch{}
  location.replace(location.pathname+(motivo==='inatividade'?'?saiu=inatividade':''))}
 if(/saiu=inatividade/.test(location.search)){const m=$('#lErr');if(m)m.textContent='Você foi desconectado por falta de uso. Entre novamente.';history.replaceState(null,'',location.pathname)}
 function modalFixo(html){return new Promise(ok=>{$('#um').innerHTML=`<div class="um fixo" role="dialog" aria-modal="true"><div>${html}</div></div>`;ok()})}
@@ -142,9 +144,10 @@ function avisoPrivacidade(){$('#um').innerHTML=`<div class="um" role="dialog" ar
 <p>Este sistema é usado pela equipe da <strong>Biomed Equipamentos de Biomedidas Ltda</strong> (CNPJ 33.987.595/0001-70) e da <strong>Eletromed Eletrônica Médica Ltda</strong> (CNPJ 30.707.210/0001-85) para emitir e guardar relatórios de verificação, calibração e manutenção preventiva de equipamentos médicos. A empresa que emite cada relatório é a controladora dos dados dele, nos termos da Lei Geral de Proteção de Dados (Lei 13.709/2018).</p>
 <p><strong>Dados tratados.</strong> Dos clientes: nome ou razão social, CPF ou CNPJ, endereço, CEP e dados do equipamento. Da equipe: nome, e-mail, registro profissional, assinatura eletrônica e o registro de quem criou, alterou, assinou ou concluiu cada relatório.</p>
 <p><strong>Finalidade e base legal.</strong> Prestar o serviço contratado pelo cliente (art. 7º, V), cumprir obrigações legais e regulatórias de rastreabilidade (art. 7º, II) e manter a segurança e a auditoria do sistema (art. 7º, IX). Os dados não são vendidos nem usados para marketing.</p>
-<p><strong>Onde ficam e quem acessa.</strong> Em servidores no Brasil (São Paulo), com conexão criptografada. Só a equipe autorizada acessa, com login individual; administradores usam verificação em duas etapas. A sessão é encerrada após ${INATIVO_MIN} minutos sem uso.</p>
+<p><strong>Onde ficam e quem acessa.</strong> Em servidores no Brasil (São Paulo), com conexão criptografada. Só a equipe autorizada acessa, com login individual; administradores usam verificação em duas etapas. A sessão é encerrada após ${INATIVO_MIN} minutos sem uso, ou 8 horas em um dispositivo marcado como pessoal pelo próprio usuário (válido por até 30 dias).</p>
 <p><strong>Por quanto tempo.</strong> Os relatórios ficam guardados enquanto forem necessários para comprovar o serviço e atender obrigações legais. Versões antigas do histórico e a planilha original anexada são apagadas 5 anos após a conclusão; pedidos de exclusão ou reabertura já decididos, após 2 anos.</p>
 <p><strong>Seus direitos.</strong> O titular pode pedir confirmação, acesso, correção, anonimização ou eliminação dos seus dados (art. 18). ${(window.LAUDOS_CONFIG?.privacidade?.contato)?'Contato: '+esc(LAUDOS_CONFIG.privacidade.contato)+'.':'Fale com a empresa que emitiu o relatório: Biomed, (21) 2483-3000, www.biomedidas.com.br.'}</p></div>
 <div class="tools" style="justify-content:flex-end"><button type="button" class="btn" data-x="close">Fechar</button></div></div></div>`}
-(function(){const f=$('#fLogin');if(f&&!$('#apLink')){const b=document.createElement('button');b.type='button';b.id='apLink';b.className='lnk';b.textContent='Aviso de privacidade (LGPD)';b.style.cssText='justify-self:center;margin-top:4px';b.onclick=avisoPrivacidade;f.append(b)}
+(function(){const f=$('#fLogin');if(f&&!$('#lLembra')){const l=document.createElement('label');l.className='lembra';l.innerHTML='<input type="checkbox" id="lLembra"> <span>Lembrar deste dispositivo por 30 dias<small>Não pede o código de novo e só desconecta após 8 horas sem uso. Use apenas em computador ou celular pessoal.</small></span>';$('#lErr').before(l)}
+ if(f&&!$('#apLink')){const b=document.createElement('button');b.type='button';b.id='apLink';b.className='lnk';b.textContent='Aviso de privacidade (LGPD)';b.style.cssText='justify-self:center;margin-top:4px';b.onclick=avisoPrivacidade;f.append(b)}
  const w=$('.who');if(w&&!$('#apLink2')){const b=document.createElement('button');b.type='button';b.id='apLink2';b.textContent='Privacidade';b.onclick=avisoPrivacidade;const o=$('#bOut');o?o.before(b):w.append(b)}})();
