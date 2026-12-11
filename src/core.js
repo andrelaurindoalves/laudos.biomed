@@ -67,8 +67,8 @@ const MODELS={
  'EEG-9200':{modelo:'EEG-9200',equip:'Eletroencefalógrafo',secs:EEG},
  'MEB-9600':{modelo:'MEB-9600',equip:'Eletroneuromiógrafo',secs:MEB(OP_9600,GAIN,[AUD(633,'mV',20,40,'Necessário 02 x resistores de 10 ohm/2W.'),ELE(E3([10,50,100]),'02'),VIS(22.5)],[TEMP])},
  'MEB-9400':{modelo:'MEB-9400K',equip:'Eletroneuromiógrafo',secs:MEB(OP_9400,GAIN,[AUD(6.33,'V',18,77,'Necessário 02 x resistores de 10 ohm/1W.'),ELE(E3([10,20,100]),'01'),VIS(22.5)])},
- 'MEB-9200':{modelo:'MEB-9200K',equip:'Eletroneuromiógrafo',secs:MEB(OP_9200,GAIN,[AUD(6.33,'V',18,77,'Necessário 02 x resistores de 10 ohm/2W.'),ELE(SOM,'02'),VIS(24)],[TEMP])},
- 'MEB-9100':{modelo:'MEB-9100',equip:'Eletroneuromiógrafo',secs:MEB(OP_9200,GAIN,[AUD(6.33,'V',18,77,'Necessário 02 x resistores de 10 ohm/2W.'),ELE(SOM,'02'),VIS(24)],[TEMP])},
+ 'MEB-9200':{modelo:'MEB-9200K',equip:'Eletroneuromiógrafo',secs:MEB(OP_9200,GAIN,[AUD(6.33,'V',18,77,'Necessário 02 x resistores de 10 ohm/2W.'),ELE(SOM,'02'),VIS(22.5)],[TEMP])},
+ 'MEB-9100':{modelo:'MEB-9100',equip:'Eletroneuromiógrafo',secs:MEB(OP_9200,GAIN,[AUD(6.33,'V',18,77,'Necessário 02 x resistores de 10 ohm/2W.'),ELE(SOM,'02'),VIS(22.5)],[TEMP])},
  'MEB-2300':{modelo:'MEB-2300K',equip:'Eletroneuromiógrafo',secs:MEB(OP_9200,GAIN12,[AUD(6.33,'V',20,40,'','aud','Ajuste de estimulação auditiva – Auditory 1',['VR261','VR263']),AUD(6.33,'V',20,40,'','aud2','Ajuste de estimulação auditiva – Auditory 2',['VR261','VR263']),ELE(SOM23,'02'),COR,VIS(22.5)],[TEMP])}
 };
 const MKEYS=Object.keys(MODELS);
