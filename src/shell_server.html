@@ -356,7 +356,7 @@ function open(r,isNew){cur=r;for(const k of['m','chk','obs','amb','fim','id_','s
  curTest='noise';$('#tabEdit').disabled=false;$('#saveSt').textContent=isNew?'Novo relatório — ainda não salvo':'Salvo';renderForm();show('edit')}
 
 /* ---------- Editor ---------- */
-const SECS=[['s-id','1 · Identificação'],...CHK.map((g,i)=>['s-'+g.k,(i+2)+' · '+g.t.replace(' do equipamento','')]),['s-med','6–8 · Medições por canal'],['s-amb','9 · Condições ambientais'],['s-eq','10 · Equipamentos utilizados'],['s-fim','11–12 · Conclusão e assinaturas']];
+const SECS=[['s-id','1 · Identificação'],...CHK.map((g,i)=>['s-'+g.k,(i+2)+' · '+g.t.replace(' do equipamento','')]),['s-med','6–8 · Medições por canal'],['s-amb','9 · Condições ambientais'],['s-eq','10 · Padrões utilizados'],['s-fim','11–12 · Conclusão e assinaturas']];
 function fld([k,l,cls,type],obj,ph){return`<label class="${cls||''}">${l}<input data-p="${obj}.${k}" type="${type||'text'}" value="${esc(cur[obj]?.[k]??'')}" ${ph?`placeholder="${esc(ph)}"`:''}></label>`}
 function segBtns(path,val,it){const o=[['ok',okTxt(it)],['fail',failTxt(it)],['na','N.A.']];return`<div class="seg" role="group">${o.map(([v,l])=>`<button type="button" class="${v}" data-seg="${path}" data-v="${v}" aria-pressed="${val===v}">${l}</button>`).join('')}</div>`}
 function catalog(){const seen=new Set(cur.equip.map(e=>e.d)),out=[];const add=(d,c)=>{if(d&&!seen.has(d)){seen.add(d);out.push([d,c])}};
@@ -374,7 +374,7 @@ function renderForm(){
  CHK.map((g,gi)=>`<section class="sec" id="s-${g.k}"><h2>${gi+2} ${g.t}</h2><p class="sub">${g.sub||'Marque a condição de cada item.'}</p><div class="chk">${g.items.map((it,i)=>`<div class="ci"><span>${String.fromCharCode(97+i)}) ${it.l}</span>${segBtns('chk.'+g.k+i,cur.chk[g.k+i],it)}</div>`).join('')}</div><button class="allok" data-all="${g.k}">Marcar todos como “${g.items[0].o==='Sem erros'?'Sim / Sem erros':g.items[0].o}”</button>${g.obs?`<label class="obs">${g.obs}<textarea data-p="obs.${g.k}">${esc(cur.obs[g.k]||'')}</textarea></label>`:''}</section>`).join('')+
  `<section class="sec" id="s-med"><h2>6 a 8 Medições por canal</h2><p class="sub">Ruído, impedâncias, modo diferencial e modo comum. A condição é calculada pela tolerância de cada teste.</p><div class="ttabs" id="ttabs" role="tablist"></div><div id="tbody"></div></section>`+
  `<section class="sec" id="s-amb"><h2>9 Condições ambientais</h2><p class="sub">Condições no momento da verificação.</p><div class="fields">${AMB.map(([k,l,ph])=>fld([k,l],'amb',ph)).join('')}</div></section>`+
- `<section class="sec" id="s-eq"><h2>10 Equipamentos utilizados no serviço</h2><p class="sub">Instrumentos de medição e seus certificados de calibração.</p><div class="eq" id="eqList"></div><div class="cat" id="eqCat"></div><div class="tools"><button class="btn" id="bEqAdd">Adicionar instrumento</button></div></section>`+
+ `<section class="sec" id="s-eq"><h2>10 Padrões utilizados</h2><p class="sub">Instrumentos de medição e seus certificados de calibração.</p><div class="eq" id="eqList"></div><div class="cat" id="eqCat"></div><div class="tools"><button class="btn" id="bEqAdd">Adicionar instrumento</button></div></section>`+
  `<section class="sec" id="s-fim"><h2>11 Conclusão e assinaturas</h2><p class="sub">As informações gerais da empresa responsável entram no PDF automaticamente.</p><div class="fields"><label>Data recomendada para nova verificação/calibração<input type="date" data-p="fim.proxima" value="${esc(cur.fim.proxima||'')}"></label><label class="wide">Parecer técnico (opcional)<textarea data-p="fim.conclusao" placeholder="Ex.: equipamento apto para uso clínico.">${esc(cur.fim.conclusao||'')}</textarea></label></div>
   <div class="sigs" id="sigs"></div></section>`;
  $('#bDone').textContent=done?'Reabrir como rascunho':'Concluir relatório';
@@ -468,7 +468,7 @@ $('#bCsv').addEventListener('click',()=>{const q=v=>'"'+String(v??'').replace(/"
  L.push(['Identificação','Empresa','',c.razao,'']);ID.forEach(([k,l])=>L.push(['Identificação',l,'',k==='data'?brDate(cur.id_[k]):cur.id_[k]||'','']));
  CHK.forEach((g,gi)=>{g.items.forEach((it,i)=>L.push([(gi+1)+' – '+g.t,it.l,'','',condTxt(cur.chk[g.k+i],it)]));if(g.obs)L.push([(gi+1)+' – '+g.t,g.obs,'',cur.obs[g.k]||'',''])});
  TESTS.forEach((t,ti)=>{const e=evalTest(t,cur);t.ch.forEach(ch=>L.push([(ti+5)+' – '+t.t+' ('+t.u+')',ch,t.tol(ch),cur.m[t.k]?.[ch]||'',e.out[ch]==='ok'?'Normal':e.out[ch]==='fail'?'Anormal':'']))});
- AMB.forEach(([k,l])=>L.push(['Observações gerais',l,'',cur.amb[k]||'','']));cur.equip.forEach(x=>L.push(['Equipamentos utilizados no serviço',x.d,'',x.c?'Certificado Nº '+x.c:'','']));
+ AMB.forEach(([k,l])=>L.push(['Observações gerais',l,'',cur.amb[k]||'','']));cur.equip.forEach(x=>L.push(['Padrões utilizados',x.d,'',x.c?'Certificado Nº '+x.c:'','']));
  L.push(['Conclusão','Data recomendada para nova verificação','',brDate(cur.fim.proxima),'']);
  for(const[k,l]of[['exec','Técnico executor'],['resp','Responsável técnico']]){const s=cur.sig[k]||{};L.push(['Assinaturas',l,'',[s.nome,s.reg].filter(Boolean).join(' – '),s.at?'Assinado eletronicamente em '+stampTxt(s.at):'Não assinado'])}
  save(fname('csv'),'﻿'+L.map(r=>r.map(q).join(';')).join('\r\n'))});
@@ -532,7 +532,7 @@ $('#bPdf').addEventListener('click',async()=>{
   doc.addPage();y=TOP;
   h1('9','Condições ambientais');
   quadro('Condições ambientais',['Grandeza','Valor'],AMB.map(([k,l])=>[l,cur.amb[k]||'']),{columnStyles:{1:{halign:'center',fontStyle:'bold',cellWidth:50}},didParseCell:d=>{if(d.section==='head'&&d.column.index===1)d.cell.styles.halign='center'}});
-  h1('10','Equipamentos utilizados no serviço');
+  h1('10','Padrões utilizados');
   quadro('Instrumentos de medição utilizados',['Instrumento','Certificado de calibração Nº'],(cur.equip.length?cur.equip:[{d:'',c:''}]).map(x=>[x.d||'',x.c||'']),{columnStyles:{1:{cellWidth:48,halign:'center'}},didParseCell:d=>{if(d.section==='head'&&d.column.index===1)d.cell.styles.halign='center'}});
   h1('11','Conclusão',60);
   if(cur.fim.conclusao&&cur.fim.conclusao.trim())para(cur.fim.conclusao.trim());
