@@ -120,7 +120,7 @@ async function sair(motivo){try{if(typeof timer!=='undefined'&&timer){clearTimeo
 if(/saiu=inatividade/.test(location.search)){const m=$('#lErr');if(m)m.textContent='Você foi desconectado por falta de uso. Entre novamente.';history.replaceState(null,'',location.pathname)}
 function modalFixo(html){return new Promise(ok=>{$('#um').innerHTML=`<div class="um fixo" role="dialog" aria-modal="true"><div>${html}</div></div>`;ok()})}
 /* Verificação em duas etapas (obrigatória para administradores) e troca de senha no primeiro acesso */
-async function portao(u){if(!SHARED||!u)return;if(u.admin)await mfaPortao();if(u.senha_trocada===false)await trocaObrigatoria()}
+async function portao(u){if(!SHARED||!u)return;if(u.admin&&u.exige_mfa!==false)await mfaPortao();if(u.senha_trocada===false)await trocaObrigatoria()}
 async function mfaPortao(){const{data:aal,error}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();if(error)throw sbErr(error);if(aal?.currentLevel==='aal2')return;
  const{data:fs}=await sb.auth.mfa.listFactors();const ok=(fs?.totp||[]).find(f=>f.status==='verified');
  let factorId,intro;
