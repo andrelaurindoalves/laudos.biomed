@@ -296,6 +296,16 @@ const EEGT={};
  {k:'dif',n:'Modo diferencial',t:'Circuito de entrada · modo diferencial',h:'Modo diferencial',u:'µV/mm',ch:[...BASE,...X7],tol:c=>c==='C3'||c==='C4'?'= 0':'47,5–52,5',ptol:c=>c==='C3'||c==='C4'?'0 V':'50 µV/mm (±5%)',ok:(v,c)=>c==='C3'||c==='C4'?v===0:v>=47.5&&v<=52.5,note:'Método: aplicação de 500 mV na entrada; a saída deve ser 1/1000 do valor de entrada (50 µV/mm ±5%). C3 e C4 esperam 0.',method:'Aplicação de 500mV na entrada, para verificação de saída ser igual a 1/1000 do valor da entrada.',cols:['Entrada/eletrodo','Valor padrão','Medida da amplitude (µV/mm)','Condição']},
  {k:'cm',n:'Modo comum',t:'Circuito de entrada · modo comum',h:'Modo comum',u:'µV/mm',ch:[...BASE,...X7],tol:c=>c[0]==='X'?'≤ 50':'≤ 26',ptol:c=>c[0]==='X'?'≤ 50 µV/mm':'≤ 26 µV/mm',ok:(v,c)=>v<=(c[0]==='X'?50:26),note:'Método: aplicação de 5 V (60 Hz) na entrada.',method:'Aplicação 5 VOLTS (60Hz) na entrada.',cols:['Entrada/eletrodo','Valor padrão','Medida da amplitude (µV/mm)','Condição']}
 ].forEach(t=>EEGT[t.k]=t);
+/* EEG-1200 com caixa JE-120A: 64 canais por POD (A=64, B=128, C=192, D=256) */
+const PODS=['A','B','C','D'],podCh=p=>Array.from({length:64},(_,i)=>p+(i+1)),ZERO=c=>c==='A5'||c==='A6';
+const JE=[
+ {k:'noise',n:'Ruído',h:'Verificação de ruídos no amplificador',u:'µVp-p',tol:()=>'≤ 1,5',ptol:()=>'< 1,5 µVp-p',ok:v=>v<=1.5,nota:'O teste consiste em medir o ruído em cada entrada, em µVp-p. O padrão é que a medida seja menor que 1,5 µVp-p. A condição será Normal ou Anormal.'},
+ {k:'imp',n:'Impedância',h:'Verificação de medida de impedância',u:'kΩ',tol:()=>'9–11',ptol:()=>'10 kΩ ± 10%',ok:v=>v>=9&&v<=11,nota:'O teste consiste em medir a impedância em cada entrada, em kΩ. O padrão é que a medida esteja entre 9 e 11 kΩ. A condição será Normal ou Anormal.'},
+ {k:'sens',n:'Sensibilidade',h:'Verificação de sensibilidade pelo circuito de entrada diferencial',u:'µV',tol:c=>ZERO(c)?'= 0':'190–210',ptol:c=>ZERO(c)?'0 V':'200 µV ± 5%',ok:(v,c)=>ZERO(c)?v===0:v>=190&&v<=210,nota:'O teste consiste em medir o sinal em cada entrada, injetando uma tensão de 2 V. A medida é feita em µV e o padrão é que esteja entre 190 e 210 µV (A5 e A6: 0 V). A condição será Normal ou Anormal.'},
+ {k:'tc',n:'Constante de tempo',h:'Verificação do funcionamento da constante de tempo pelo circuito de entrada diferencial',u:'s',tol:()=>'1,6–2,4',ptol:()=>'2,0 s ± 20%',ok:v=>v>=1.6&&v<=2.4,nota:'O teste consiste em medir o tempo de decremento em cada entrada, injetando uma tensão de 1 V. A medida é feita em segundos e o padrão é que esteja entre 1,6 e 2,4 s. A condição será Normal ou Anormal.'},
+ {k:'hf',n:'Filtro alta frequência',h:'Verificação do funcionamento do filtro de alta frequência pelo circuito de entrada diferencial',u:'µVp-p',tol:c=>ZERO(c)?'= 0':'56–84',ptol:c=>ZERO(c)?'0 V':'70% amp ± 20%',ok:(v,c)=>ZERO(c)?v===0:v>=56&&v<=84,nota:'O teste consiste em injetar um sinal de 1 Vp-p e medir 70% desse sinal em cada entrada. A medida é feita em µVp-p e o padrão é que esteja entre 56 e 84 µVp-p (A5 e A6: 0 V). A condição será Normal ou Anormal.'},
+ {k:'hum',n:'Filtro HUM',h:'Verificação do funcionamento do filtro HUM pelo circuito de entrada diferencial',u:'µVp-p',tol:()=>'< 20',ptol:()=>'< 20 µVp-p',ok:v=>v<20,nota:'O teste consiste em verificar se há atenuação de 1/25 ou mais do sinal injetado em cada entrada. A medida é feita em µVp-p e o padrão é que esteja abaixo de 20 µVp-p. A condição será Normal ou Anormal.'}];
+PODS.forEach(p=>JE.forEach(b=>{const k='je'+b.k+p;EEGT[k]={...b,k,n:`${b.n} · POD ${p}`,t:`${b.h} (POD ${p})`,h:`${b.h} (POD ${p})`,ch:podCh(p),two:1,note:b.nota,cols:['Entrada','Padrão',`Medida (${b.u})`,'Condição']}}));
 
 /* ---------- Itens de verificação ---------- */
 const it=(l,o,x)=>({l,o,x});
@@ -323,8 +333,10 @@ const E3=v=>v.map(x=>['ESTÍMULO',x]),SOM=[['SOMATO 1',10],['SOMATO 2',10],['SOM
 /* ---------- Modelos de relatório ---------- */
 const EEG=[{c:FIS},{c:CFG},{c:OP_EEG},{c:AMP_EEG},{t:'noise'},{g:'Verificação de medida de impedância',ch:['imp2','imp5','imp10','imp20','imp50'].map(t=>({t})),page:1},{g:'Verificação do circuito de entrada de sinal EEG',ch:[{t:'dif'},{t:'cm'}],page:1}];
 const MEB=(op,gain,stims,extra=[])=>[{c:FIS},{c:CFG},{c:op},{c:EST},{g:'Verificação e ajustes de amplificadores',ch:[{c:SENS},...(gain?[{a:gain}]:[])]},...(stims?[{g:'Ajustes de estimulações',ch:stims.map(a=>({a}))}]:[]),...extra.map(a=>({a}))];
+const EEGJ=n=>[{c:FIS},{c:CFG},{c:OP_EEG},{c:AMP_EEG},...PODS.slice(0,n/64).map(p=>({g:`POD ${p} – entradas ${p}1 a ${p}64`,ch:JE.map(b=>({t:'je'+b.k+p})),page:1}))];
 const MODELS={
- 'EEG-1200':{modelo:'EEG-1200',equip:'Eletroencefalógrafo',secs:EEG},
+ 'EEG-1200':{modelo:'EEG-1200',equip:'Eletroencefalógrafo',secs:EEG,label:'EEG-1200 · 32 canais'},
+ ...Object.fromEntries([64,128,192,256].map(n=>[`EEG-1200-${n}`,{modelo:'EEG-1200K (JE-120A)',equip:'Eletroencefalógrafo',secs:EEGJ(n),label:`EEG-1200 · ${n} canais (POD A${n>64?'–'+PODS[n/64-1]:''})`}])),
  'EEG-9100':{modelo:'EEG-9100J',equip:'Eletroencefalógrafo',secs:EEG},
  'EEG-9200':{modelo:'EEG-9200',equip:'Eletroencefalógrafo',secs:EEG},
  'MEB-9600':{modelo:'MEB-9600',equip:'Eletroneuromiógrafo',secs:MEB(OP_9600,GAIN,[AUD(633,'mV',20,40,'Necessário 02 x resistores de 10 ohm/2W.'),ELE(E3([10,50,100]),'02'),VIS(22.5)],[TEMP])},
@@ -505,7 +517,7 @@ $('#modal').addEventListener('click',e=>{const nb=e.target.closest('[data-nco]')
  const m=e.target.dataset.m;if(!m&&!e.target.classList.contains('modal'))return;
  if(m==='new'){const t=$('#nTipo').value,c=document.querySelector('[data-nco][aria-pressed=true]')?.dataset.nco||'biomed';$('#modal').innerHTML='';open(blank(t,c),true);return}
  const fn=m==='yes'?dlgFn:null;dlgFn=null;$('#modal').innerHTML='';if(fn)fn()});
-const modelOpts=sel=>MKEYS.map(k=>`<option value="${k}" ${k===sel?'selected':''}>${k}</option>`).join('');
+const modelOpts=sel=>MKEYS.map(k=>`<option value="${k}" ${k===sel?'selected':''}>${MODELS[k].label||k}</option>`).join('');
 function newDlg(){dlgFn=null;$('#modal').innerHTML=`<div class="modal" role="dialog" aria-modal="true"><div><h3>Novo relatório</h3><p class="muted" style="margin-top:0">Escolha o modelo do equipamento e a empresa que emite o relatório.</p><label class="fl">Modelo do relatório<select id="nTipo">${modelOpts($('#impMod')?.value||'EEG-1200')}</select></label><div class="co sm">${Object.entries(CO).map(([k,c],i)=>`<button type="button" data-nco="${k}" aria-pressed="${i===0}"><img src="${c.logo}" alt="${c.nome}"></button>`).join('')}</div><div class="tools"><button class="btn" data-m="no">Cancelar</button><button class="btn pri" data-m="new">Criar relatório</button></div></div></div>`;$('#nTipo').focus()}
 let tt;function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,4000)}
 
@@ -537,7 +549,7 @@ function renderForm(){
   ${cur.src?`<p class="srcf">Criado a partir da planilha <strong>${esc(cur.src.nome)}</strong> em ${stampTxt(cur.src.em)}. <button class="lnk" id="bSrc">Baixar planilha</button></p>`:''}
   <div class="fields">${ID.map(x=>fld(x,'id_',x[0]==='reg'?'Ex.: 01170/2026':'')).join('')}</div></section>`+
  F.chk.map(g=>`<section class="sec" id="s-${g.k}"><h2>${g.t}</h2><p class="sub">${g.sub||'Marque a condição de cada item.'}</p><div class="chk">${g.items.map((x,i)=>`<div class="ci"><span>${String.fromCharCode(97+i)}) ${x.l}</span>${segBtns('chk.'+g.k+i,cur.chk[g.k+i],x)}</div>`).join('')}</div><button class="allok" data-all="${g.k}">Marcar todos como “${g.items[0].o==='Sem erros'?'Sim / Sem erros':g.items.length>1&&g.items[0].o!==g.items[1].o&&/\d/.test(g.items[0].o)?'medido':g.items[0].o}”</button>${g.obs?`<label class="obs">${g.obs}<textarea data-p="obs.${g.k}">${esc(cur.obs[g.k]||'')}</textarea></label>`:''}</section>`).join('')+
- (F.tests.length?`<section class="sec" id="s-med"><h2>Medições por canal</h2><p class="sub">Ruído, impedâncias, modo diferencial e modo comum. Digite “-” quando a entrada não se aplica.</p><div class="ttabs" id="ttabs" role="tablist"></div><div id="tbody"></div></section>`:'')+
+ (F.tests.length?`<section class="sec" id="s-med"><h2>Medições por canal</h2><p class="sub">${F.tests[0]?.two?'Ruído, impedância, sensibilidade, constante de tempo e filtros, por POD.':'Ruído, impedâncias, modo diferencial e modo comum.'} Digite “-” quando a entrada não se aplica.</p><div class="ttabs" id="ttabs" role="tablist"></div><div id="tbody"></div></section>`:'')+
  (F.adj.length?`<section class="sec" id="s-adj"><h2>Ajustes de ganho e estimulações</h2><p class="sub">Digite o valor medido ou ajustado, só o número. Use “-” quando não se aplica (por exemplo, canais 3 e 4 em aparelhos de 2 canais).</p>${F.adj.map(a=>`<div class="adj"><h3>${a.t}</h3><div class="grid ag">${a.rows.map((row,i)=>`<div class="cell" id="a-${a.k}-${i}"><label for="ai-${a.k}-${i}">${row.l}${row.vr?` <small>${esc(row.vr)}</small>`:''}</label><small class="std">Padrão: ${row.std}</small><div class="uin"><input id="ai-${a.k}-${i}" inputmode="decimal" autocomplete="off" data-adj="${a.k}" data-i="${i}" value="${esc(cur.adj[a.k]?.[i]??'')}"><span>${row.u}</span></div><em></em></div>`).join('')}</div><p class="note">${a.note}</p>${a.obs?`<label class="obs">OBS<textarea data-p="obs.${a.k}" placeholder="Ex.: Canais 1 e 2 apresentam deslocamento de linha de base">${esc(cur.obs[a.k]||'')}</textarea></label>`:''}</div>`).join('')}</section>`:'')+
  `<section class="sec" id="s-amb"><h2>Condições ambientais</h2><p class="sub">Condições no momento da verificação. Se ficar em branco, a seção não aparece no PDF.</p><div class="fields">${AMB.map(([k,l,ph])=>fld([k,l],'amb',ph)).join('')}</div></section>`+
  `<section class="sec" id="s-eq"><h2>Equipamentos utilizados no serviço</h2><p class="sub">Instrumentos de medição e seus certificados de calibração.</p><div class="eq" id="eqList"></div><div class="cat" id="eqCat"></div><div class="tools"><button class="btn" id="bEqAdd">Adicionar instrumento</button></div></section>`+
@@ -566,7 +578,7 @@ function initPad(k){const c=document.getElementById('pad-'+k);if(!c)return;const
  const end=()=>{on=false};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end)}
 function renderTest(){
  const t=EEGT[curTest],vals=cur.m[t.k]||{};
- $('#tbody').innerHTML=`<div class="meas"><div class="head"><svg id="headSvg" viewBox="0 0 300 312" role="img" aria-label="Mapa dos eletrodos 10-20"></svg><div class="xch" id="xch"></div><div class="lg"><span style="--c:var(--ok)">Normal</span><span style="--c:var(--bad)">Anormal</span><span style="--c:var(--line)">Sem medida</span></div></div>
+ $('#tbody').innerHTML=`<div class="meas"><div class="head"><svg id="headSvg" viewBox="0 0 300 312" role="img" aria-label="Mapa dos eletrodos 10-20" ${t.two?'style="display:none"':''}></svg><div class="xch" id="xch"></div><div class="lg"><span style="--c:var(--ok)">Normal</span><span style="--c:var(--bad)">Anormal</span><span style="--c:var(--line)">Sem medida</span></div></div>
  <div><div class="tinfo"><h3>${t.t}</h3><span class="muted">Unidade: ${t.u}</span></div><div class="grid">${t.ch.map(c=>`<div class="cell" id="c-${c}"><label for="i-${c}">${c}<small>${t.tol(c)}</small></label><input id="i-${c}" inputmode="decimal" autocomplete="off" data-m="${c}" value="${esc(vals[c]??'')}"><em></em></div>`).join('')}</div>
  <p class="note">${t.note}</p><div class="tools"><button class="btn" id="bPaste">Colar coluna de valores</button><button class="btn gh" id="bClr">Limpar este teste</button></div><div id="pasteBox"></div></div></div>`;
  if(readOnly||isLimited())$('#tbody').querySelectorAll('input,button').forEach(el=>el.disabled=true);
@@ -579,9 +591,9 @@ function drawHead(t,e){
  <ellipse cx="${cx-122}" cy="${cy+8}" rx="10" ry="26" fill="url(#hg)" stroke="var(--mut)" stroke-width="1.5"/><ellipse cx="${cx+122}" cy="${cy+8}" rx="10" ry="26" fill="url(#hg)" stroke="var(--mut)" stroke-width="1.5"/>
  <circle cx="${cx}" cy="${cy}" r="120" fill="url(#hg)" stroke="var(--mut)" stroke-width="1.5"/>
  <circle cx="${cx}" cy="${cy}" r="100" fill="none" stroke="var(--line)" stroke-dasharray="3 4"/><line x1="${cx}" y1="${cy-120}" x2="${cx}" y2="${cy+120}" stroke="var(--line)" stroke-dasharray="3 4"/><line x1="${cx-120}" y1="${cy}" x2="${cx+120}" y2="${cy}" stroke="var(--line)" stroke-dasharray="3 4"/>`;
- for(const c of t.ch){const p=POS[c];if(!p)continue;const st=e.out[c];s+=`<g class="el" data-go="${c}"><circle cx="${cx+p[0]}" cy="${cy+p[1]}" r="13" fill="${col(st)}" stroke="${st?'none':'var(--mut)'}" stroke-width="1.2"/><text x="${cx+p[0]}" y="${cy+p[1]+3.5}" text-anchor="middle" font-size="9" font-weight="700" font-family="Literata,serif" fill="${st?'#fff':'var(--ink)'}">${c}</text></g>`}
+ for(const c of t.ch){const p=!t.two&&POS[c];if(!p)continue;const st=e.out[c];s+=`<g class="el" data-go="${c}"><circle cx="${cx+p[0]}" cy="${cy+p[1]}" r="13" fill="${col(st)}" stroke="${st?'none':'var(--mut)'}" stroke-width="1.2"/><text x="${cx+p[0]}" y="${cy+p[1]+3.5}" text-anchor="middle" font-size="9" font-weight="700" font-family="Literata,serif" fill="${st?'#fff':'var(--ink)'}">${c}</text></g>`}
  $('#headSvg').innerHTML=s;
- $('#xch').innerHTML=t.ch.filter(c=>!POS[c]).map(c=>{const st=e.out[c];return`<button class="tag ${st==='ok'?'t-ok':st==='fail'?'t-bad':'t-mut'}" data-go="${c}" style="border:0;min-height:30px">${c}</button>`}).join('');
+ $('#xch').innerHTML=t.ch.filter(c=>t.two||!POS[c]).map(c=>{const st=e.out[c];return`<button class="tag ${st==='ok'?'t-ok':st==='fail'?'t-bad':'t-mut'}" data-go="${c}" style="border:0;min-height:30px">${c}</button>`}).join('');
 }
 function refresh(){
  const v=verdict(cur),filled=v.tot-v.pend,c=co(cur),F=flat(cur),[sl]=stLabel(cur);
@@ -703,6 +715,7 @@ function fromNK(wb,fname,dTipo){
  const sh=wb.SheetNames.map(n=>({n,...grid(wb.Sheets[n])}));
  const all=sh.flatMap(x=>x.txt.flat().map(String)).join('\n');
  let tipo=null;for(const src of [all,fname]){const m=String(src).match(/\b(EEG|MEB)[-\s]?(\d{4})/i);if(m&&MODELS[`${m[1].toUpperCase()}-${m[2]}`]){tipo=`${m[1].toUpperCase()}-${m[2]}`;break}}
+ {const pods=sh.map(x=>(x.n.trim().match(/^pod\s*([a-d])$/i)||[])[1]).filter(Boolean).map(c=>'ABCD'.indexOf(c.toUpperCase())+1);if(pods.length)tipo='EEG-1200-'+Math.max(...pods)*64}
  tipo=tipo||dTipo;const F=flat({tipo}),out=[['meta.modelo','',tipo]],have=new Set();
  const put=(k,v)=>{v=String(v??'').trim();if(v&&v!=='-'&&!have.has(k)){have.add(k);out.push([k,'',v])}};
  // Identificação
@@ -720,7 +733,7 @@ function fromNK(wb,fname,dTipo){
   if(m=t.match(/data[^:]*:\s*(\d{1,2}\/\d{1,2}\/\d{2,4})/i))put('id.data',m[1])}
  {const m=fname.match(/(?:^|[_\s-])N[-_]?S[_\s-]+([A-Z0-9]+)/i);if(m)put('id.serie',m[1])}
  // Itens de verificação (rótulo numa célula, resposta na próxima preenchida)
- const key=t=>norm(t).replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+ const key=t=>norm(t).replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim().replace(/^painel$/,'paineis');
  const items=[];F.chk.forEach(g=>g.items.forEach((x,i)=>items.push({k:g.k+i,n:key(x.l)})));
  const sim=(a,b)=>{const A=a.split(' '),B=new Set(b.split(' '));return A.filter(w=>B.has(w)).length/Math.max(A.length,B.size)};
  const findItem=t=>{const n=key(t);if(n.length<4)return null;return items.find(x=>x.n===n)||items.find(x=>n.length>=10&&(x.n.startsWith(n)||n.startsWith(x.n)))||items.find(x=>x.n.replace(/ /g,'')===n.replace(/ /g,''))||(n.split(' ').length>=3?items.find(x=>sim(n,x.n)>=.75):null)};
@@ -734,6 +747,12 @@ function fromNK(wb,fname,dTipo){
   const hi=x.txt.findIndex(r=>r.some(c=>/eletrodo/i.test(String(c))));const mcols=hi<0?[]:x.txt[hi].map((c,i)=>/medida/i.test(String(c))&&!/m[ée]dia/i.test(String(c))?i:-1).filter(i=>i>=0);
   for(const row of x.raw){const ch=String(row.find(c=>String(c).trim())??'').trim().toUpperCase();if(!T.ch.includes(ch))continue;
    let nums=(mcols.length?mcols.map(i=>numLike(row[i])):row.slice(1).map(numLike)).filter(v=>v!==null);if(!mcols.length&&nums.length>1)nums=nums.slice(-1);if(nums.length)put(`m.${T.k}.${ch}`,fmtN(nums.reduce((a,b)=>a+b,0)/nums.length))}}
+ // EEG-1200 com JE-120A: abas POD A–D, duas colunas (entrada, medida) por bloco
+ const jeOf=t=>{t=norm(t);if(/ruido/.test(t))return'noise';if(/impedancia/.test(t))return'imp';if(/sensibilidade/.test(t))return'sens';if(/constante de tempo/.test(t))return'tc';if(/alta frequencia/.test(t))return'hf';if(/hum/.test(t))return'hum';return null};
+ for(const x of sh){const pm=x.n.trim().match(/^pod\s*([a-d])$/i);if(!pm)continue;const P=pm[1].toUpperCase();let blk=null;
+  x.txt.forEach((tr,ri)=>{const first=String(tr[0]||'').replace(/\s+/g,' ').trim();if(/^verifica/.test(norm(first))){const b=jeOf(first);blk=b?'je'+b+P:null;return}
+   if(!blk||!F.tests.find(t=>t.k===blk))return;const row=x.raw[ri]||[];for(const ci of[0,4]){const ch=String(tr[ci]||'').trim().toUpperCase();if(!/^[A-D]\d{1,2}$/.test(ch))continue;const v=numLike(row[ci+1]);if(v!==null)put(`m.${blk}.${ch}`,fmtN(v))}})}
+ if(/^EEG-1200-/.test(tipo)){const o=out.find(r=>r[0]==='id.modelo');if(o&&!/JE/i.test(o[2]))o[2]+=' (JE-120A)'}
  // Ajustes (MEB): blocos identificados pelos títulos
  const adjK=new Set(F.adj.map(a=>a.k));let audN=0;
  for(const x of sh){let blk=/ganho/i.test(x.n)?'gain':null,eleI=0,corI=0;
@@ -790,7 +809,7 @@ $('#bPdf').addEventListener('click',async()=>{
   const para=(t,opt={})=>{font(opt.st||'normal',opt.sz||12);const ind=opt.noIndent?0:12.5;const first=doc.splitTextToSize(t,CW-ind)[0]||'';const rest=t.slice(first.length).trim();const lines=[first,...(rest?doc.splitTextToSize(rest,CW):[])];
    lines.forEach((ln,i)=>{ensure(LH);jline(ln,L+(i?0:ind),y,CW-(i?0:ind),i===lines.length-1);y+=LH});y+=2};
   const h1=(n,t,need=30)=>{ensure(need);y+=LH*.6;font('bold',12,BLUE);doc.text(`${n} ${t.toUpperCase()}`,L,y);y+=LH*1.1};
-  const h2=(n,t,need=30)=>{ensure(need);font('normal',12,BLUE);doc.text(`${n} ${t.toUpperCase()}`,L,y);y+=LH*1.0};
+  const h2=(n,t,need=30)=>{ensure(need);font('normal',12,BLUE);const ls=doc.splitTextToSize(`${n} ${t.toUpperCase()}`,CW);ls.forEach((l,i)=>{if(i)y+=LH*.8;doc.text(l,L,y)});y+=LH*1.0};
   const after=(nota)=>{y=doc.lastAutoTable.finalY+4.5;if(nota){font('normal',10);const ls=doc.splitTextToSize(nota,CW);doc.text(ls,L,y);y+=ls.length*4.5}y+=LH*1.1};
   const base={margin:{left:L,right:210-R,top:TOP,bottom:297-LIM},styles:{font:'LS',fontSize:10,textColor:INK,cellPadding:1.3,lineColor:[70,70,70],lineWidth:.2},headStyles:{fillColor:BLUE,textColor:255,fontStyle:'bold'}};
   const quadro=(head,body,o={})=>{const full=14+body.length*6.4;ensure(full<LIM-TOP?full:8+7+3*6.5);doc.autoTable({...base,theme:'grid',startY:y,head:[head],body,...o});after(o.nota)};
@@ -800,7 +819,7 @@ $('#bPdf').addEventListener('click',async()=>{
   const chkQuadro=g=>{const body=[];g.items.forEach((x,i)=>{if(g.k==='fis'&&i===g.obsAt)body.push([{content:'OBS: '+(cur.obs.fis||''),colSpan:2}]);body.push([`${String.fromCharCode(97+i)}) ${x.l}`,condTxt(cur.chk[g.k+i],x)]);if(g.k==='op'&&i===0)body.push([{content:'Descrição do erro: '+(cur.obs.op||''),colSpan:2,styles:{cellPadding:{left:7,top:1.3,bottom:1.3}}}])});
    quadro(['Item verificado','Condição'],body,{columnStyles:{1:{cellWidth:38,halign:'center',fontStyle:'bold'}},headStyles:{...base.headStyles,halign:'left'},didParseCell:d=>{if(d.section==='head'&&d.column.index===1)d.cell.styles.halign='center';if(d.section==='body'&&d.column.index===1&&['Não conforme','Não','Com erro','Não realizada'].includes(d.cell.raw))d.cell.styles.textColor=[193,18,31]}})};
   const chRows=t=>{const e=evalTest(t,cur);return t.ch.map(c=>{const r=[c];if(t.ptol)r.push(t.ptol(c));const raw=cur.m[t.k]?.[c];r.push(e.out[c]==='na'?'-':raw||'');r.push(e.out[c]==='ok'?'Normal':e.out[c]==='fail'?'Anormal':e.out[c]==='na'?'-':'—');return r})};
-  const chanTable=t=>tabela(t.cols,chRows(t),{nota:t.nota});
+  const chanTable=t=>{if(!t.two)return tabela(t.cols,chRows(t),{nota:t.nota});const rs=chRows(t),h=Math.ceil(rs.length/2),body=rs.slice(0,h).map((r,i)=>[...r,...(rs[i+h]||['','','',''])]);tabela([...t.cols,...t.cols],body,{nota:t.nota,styles:{...base.styles,halign:'center',cellPadding:.55,lineWidth:0,fontSize:8.5},headStyles:{...base.headStyles,halign:'center',valign:'middle',fontSize:8},columnStyles:{0:{fontStyle:'bold'},4:{fontStyle:'bold'}},didDrawCell:d=>{if(d.section==='body'&&d.column.index===4){doc.setDrawColor(...BLUE);doc.setLineWidth(.3);doc.line(d.cell.x,d.cell.y,d.cell.x,d.cell.y+d.cell.height)}}})};
   const adjTable=a=>{const e=evalAdj(a,cur);tabela(a.cols,a.rows.map((row,i)=>[row.l,...(row.vr?[row.vr]:[]),row.std,valTxt(cur.adj[a.k]?.[i],row.u)]),{bad:e.out.map(s=>s==='fail'),nota:a.note+(a.obs&&cur.obs[a.k]?' OBS: '+cur.obs[a.k]:''),columnStyles:{0:{fontStyle:'bold'}}})};
   // Título
   font('bold',12);doc.text(`RELATÓRIO DE VERIFICAÇÃO/CALIBRAÇÃO DO ${(cur.id_.modelo||M.modelo).toUpperCase()}`,L+CW/2,y,{align:'center'});y+=LH;
@@ -822,10 +841,10 @@ $('#bPdf').addEventListener('click',async()=>{
    else if(s.a){ensure(22+s.a.rows.length*5.2+14+LH*2);h1(n,s.a.t,0);adjTable(s.a)}
    else if(s.g){if(s.page){doc.addPage();y=TOP}h1(n,s.g,40);s.ch.forEach((c,j)=>{const nn=`${n}.${j+1}`;
      if(c.c){h2(nn,c.c.t,Math.min(36+c.c.items.length*6.4,LIM-TOP));chkQuadro(c.c)}
-     else if(c.t){const t=EEGT[c.t];ensure(rowsH(t.ch.length)+LH*(t.method?4:1.4));h2(nn,t.h,0);if(t.method)para('Método: '+t.method);chanTable(t)}
+     else if(c.t){const t=EEGT[c.t];ensure(rowsH(t.two?Math.ceil(t.ch.length/2)*.9:t.ch.length)+LH*(t.method?4:1.4));h2(nn,t.h,0);if(t.method)para('Método: '+t.method);chanTable(t)}
      else if(c.a){ensure(22+c.a.rows.length*5.2+14);h2(nn,c.a.t,0);adjTable(c.a)}})}}
   if(AMB.some(([k])=>cur.amb[k])){n++;h1(n,'Condições ambientais',50);quadro(['Grandeza','Valor'],AMB.map(([k,l])=>[l,cur.amb[k]||'']),{columnStyles:{1:{halign:'center',fontStyle:'bold',cellWidth:50}},didParseCell:d=>{if(d.section==='head'&&d.column.index===1)d.cell.styles.halign='center'}})}
-  const eqs=cur.equip.filter(x=>x.d||x.c);if(eqs.length){n++;h1(n,'Equipamentos utilizados no serviço',40);quadro(['Instrumento','Certificado de calibração Nº'],eqs.map(x=>[x.d||'',x.c||'']),{columnStyles:{1:{cellWidth:48,halign:'center'}},didParseCell:d=>{if(d.section==='head'&&d.column.index===1)d.cell.styles.halign='center'}})}
+  const eqs=cur.equip.filter(x=>x.d||x.c);if(eqs.length){n++;h1(n,'Equipamentos utilizados no serviço',Math.min(26+eqs.length*9,LIM-TOP));quadro(['Instrumento','Certificado de calibração Nº'],eqs.map(x=>[x.d||'',x.c||'']),{columnStyles:{1:{cellWidth:48,halign:'center'}},didParseCell:d=>{if(d.section==='head'&&d.column.index===1)d.cell.styles.halign='center'}})}
   n++;h1(n,'Conclusão',50);if(cur.fim.conclusao&&cur.fim.conclusao.trim())para(cur.fim.conclusao.trim());
   ensure(24);doc.setFillColor(...LB);doc.setDrawColor(...BLUE);doc.setLineWidth(.4);doc.rect(L,y-1,CW,20,'FD');font('italic',12,BLUE);doc.text(['Data recomendada para nova verificação/calibração no equipamento:',extenso(cur.fim.proxima)],L+CW/2,y+6,{align:'center',lineHeightFactor:1.5});y+=20+LH*1.4;
   n++;h1(n,'Informações gerais',62);
