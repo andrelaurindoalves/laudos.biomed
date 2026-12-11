@@ -176,7 +176,7 @@ function catalog(){const seen=new Set(cur.equip.map(e=>e.d)),out=[];const add=(d
 function sigCard(k,title){const s=cur.sig[k]||{},ok=typeof s.img==='string'&&s.img.startsWith('data:image/png;base64,');
  return`<div class="sig"><h3>${title}</h3><div class="fields"><label>Nome<input data-p="sig.${k}.nome" list="${k==='exec'?'dlExec':'dlResp'}" value="${esc(s.nome||'')}"></label><label>Registro (CFT / CREA)<input data-p="sig.${k}.reg" value="${esc(s.reg||'')}"></label></div>
  ${ok?`<div class="signed"><img src="${esc(s.img)}" alt="Assinatura de ${esc(s.nome||'')}"></div><span class="stamp">Assinado eletronicamente em ${stampTxt(s.at)}${s.byName?' · '+esc(s.byName):''}</span><div class="tools" style="margin:0"><button class="btn gh" data-unsign="${k}">Refazer assinatura</button></div>`
- :`<div class="pad"><canvas id="pad-${k}" width="600" height="180"></canvas><span>Assine aqui com o dedo, a caneta ou o mouse</span></div><div class="tools" style="margin:0"><button class="btn" data-clr="${k}">Limpar</button><button class="btn pri" data-sign="${k}">Confirmar assinatura</button></div>`}</div>`}
+ :`<div class="pad"><canvas id="pad-${k}" width="600" height="180"></canvas><span>Assine aqui com o dedo, a caneta ou o mouse</span></div><div class="tools" style="margin:0"><label class="btn">Importar imagem<input type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" data-sigimg="${k}" hidden></label><button class="btn" data-clr="${k}">Limpar</button><button class="btn pri" data-sign="${k}">Confirmar assinatura</button></div><p class="muted" style="font-size:13px;margin:6px 0 0">Ou importe uma imagem da assinatura (JPG ou PNG, até 10 MB).</p>`}</div>`}
 function renderForm(){
  const done=cur.status==='concluido',F=flat(cur);
  $('#form').innerHTML=
@@ -213,6 +213,15 @@ function initPad(k){const c=document.getElementById('pad-'+k);if(!c)return;const
  c.addEventListener('pointerdown',e=>{e.preventDefault();on=true;c.setPointerCapture(e.pointerId);const[a,b]=pt(e);x.beginPath();x.moveTo(a,b);x.lineTo(a+.1,b+.1);x.stroke();ink[k]=true});
  c.addEventListener('pointermove',e=>{if(!on)return;e.preventDefault();const[a,b]=pt(e);x.lineTo(a,b);x.stroke()});
  const end=()=>{on=false};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end)}
+/* Assinatura a partir de imagem (JPG/PNG até 10 MB): ajustada ao quadro e com o fundo branco removido */
+document.addEventListener('change',e=>{const inp=e.target.closest?.('input[data-sigimg]');if(!inp)return;const k=inp.dataset.sigimg,f=inp.files[0];inp.value='';if(!f||readOnly)return;
+ if(!/^image\/(png|jpeg)$/.test(f.type)&&!/\.(png|jpe?g)$/i.test(f.name)){toast('Use uma imagem JPG ou PNG.');return}
+ if(f.size>10*1024*1024){toast('A imagem tem mais de 10 MB. Use uma imagem menor.');return}
+ const rd=new FileReader();rd.onerror=()=>toast('Não foi possível ler a imagem.');rd.onload=()=>{const im=new Image();im.onerror=()=>toast('Arquivo de imagem inválido.');im.onload=()=>{
+  const c=document.getElementById('pad-'+k);if(!c)return;const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
+  const pad=8,r=Math.min((c.width-2*pad)/im.width,(c.height-2*pad)/im.height),w=im.width*r,h=im.height*r;x.drawImage(im,(c.width-w)/2,(c.height-h)/2,w,h);
+  try{const d=x.getImageData(0,0,c.width,c.height),a=d.data;for(let i=0;i<a.length;i+=4){const m=Math.min(a[i],a[i+1],a[i+2]);if(m>235)a[i+3]=0;else if(m>200)a[i+3]=Math.round(a[i+3]*(235-m)/35)}x.putImageData(d,0,0)}catch{}
+  ink[k]=true;toast('Imagem carregada. Confira e clique em Confirmar assinatura.')};im.src=rd.result};rd.readAsDataURL(f)});
 function renderTest(){
  const t=EEGT[curTest],vals=cur.m[t.k]||{};
  $('#tbody').innerHTML=`<div class="meas"><div class="head"><svg id="headSvg" viewBox="0 0 300 312" role="img" aria-label="Mapa dos eletrodos 10-20" ${t.two?'style="display:none"':''}></svg><div class="xch" id="xch"></div><div class="lg"><span style="--c:var(--ok)">Normal</span><span style="--c:var(--bad)">Anormal</span><span style="--c:var(--line)">Sem medida</span></div></div>
