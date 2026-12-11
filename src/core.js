@@ -115,7 +115,7 @@ function upsert(rep){const i=reports.findIndex(r=>r.id===rep.id);if(i<0)reports.
 async function persist(){
  if(!cur)return;if(saving){again=true;return}saving=true;$('#saveSt').textContent='Salvando…';
  const copy=JSON.parse(JSON.stringify(cur));
- try{await saveRep(copy);upsert(copy);$('#saveSt').textContent='Salvo às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
+ try{await saveRep(copy);upsert(copy);$('#saveSt').textContent='Salvo em '+stampTxt(Date.now())}
  catch(e){$('#saveSt').textContent=e.message==='auth'?'Entre de novo para salvar':'Não foi possível salvar: '+(e.message||'erro')}
  saving=false;if(again){again=false;persist()}
 }
@@ -125,6 +125,7 @@ function touch(){if(readOnly)return;cur.updatedAt=Date.now();clearTimeout(timer)
 const serKey=r=>(r.id_?.serie||'').trim().toUpperCase()||r.id;
 function latestBySerial(){const m={};for(const r of reports){if(r.status!=='concluido')continue;const k=serKey(r);if(!m[k]||(r.id_?.data||'')>(m[k].id_?.data||''))m[k]=r}return m}
 function dueTag(r,latest){if(r.status!=='concluido'){const[l,c]=stLabel(r);return`<span class="tag ${c}">${l}</span>`}if(latest[serKey(r)]!==r)return'<span class="tag t-mut">Substituído</span>';const d=daysTo(r.fim?.proxima);if(d===null)return'<span class="tag t-mut">Sem data</span>';if(d<0)return`<span class="tag t-bad">Vencida há ${-d} d</span>`;if(d<=30)return`<span class="tag t-warn">Vence em ${d} d</span>`;return'<span class="tag t-ok">Em dia</span>'}
+const quando=r=>{const c=r.status==='concluido',t=c?(r.concluidoEm||r.updatedAt):r.updatedAt;return t?`<br><small class="quando">${c?'Concluído':'Atualizado'} em ${stampTxt(t)}</small>`:''};
 function renderList(){
  const latest=latestBySerial(),L=Object.values(latest);
  const venc=L.filter(r=>(daysTo(r.fim?.proxima)??1)<0).length,av=L.filter(r=>{const d=daysTo(r.fim?.proxima);return d!==null&&d>=0&&d<=30}).length,ag=reports.filter(r=>stLabel(r)[0]==='Aguardando assinatura').length,ras=reports.filter(r=>stLabel(r)[0]==='Rascunho').length;
@@ -134,7 +135,7 @@ function renderList(){
  const rows=reports.filter(r=>!q||norm([r.id_?.cliente,r.id_?.serie,r.id_?.reg,r.tipo,r.id_?.modelo,r.sig?.exec?.nome].join(' ')).includes(q)).sort((a,b)=>(b.id_?.data||'').localeCompare(a.id_?.data||'')||b.updatedAt-a.updatedAt);
  if(!reports.length){$('#list').innerHTML='<div class="empty"><h2>Nenhum relatório ainda</h2><p class="muted">Crie um relatório ou importe uma planilha CSV acima. Ele fica salvo aqui com a data da próxima calibração.</p><button class="btn pri" data-a="new">Novo relatório</button></div>';return}
  if(!rows.length){$('#list').innerHTML='<p class="muted">Nada encontrado para essa busca.</p>';return}
- $('#list').innerHTML=`<table class="list stack"><thead><tr><th>Data</th><th>Reg. Nº</th><th>Modelo</th><th>Empresa</th><th>Cliente</th><th>Nº de série</th><th>Situação / próxima calibração</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr class="open" data-id="${esc(r.id)}"><td>${brDate(r.id_?.data)}</td><td>${esc(r.id_?.reg||'—')}</td><td>${esc(r.id_?.modelo||r.tipo||'EEG-1200')}</td><td>${co(r).nome}</td><td>${esc(r.id_?.cliente||'Sem cliente')}</td><td>${esc(r.id_?.serie||'—')}</td><td>${r.status==='concluido'?brDate(r.fim?.proxima)+' ':''}${dueTag(r,latest)}${r.src?' <span class="tag t-mut">Planilha</span>':''}</td><td><div class="acts"><button data-a="dup" data-id="${esc(r.id)}">Nova calibração</button>${canDelete()?`<button data-a="del" data-id="${esc(r.id)}">Excluir</button>`:''}${typeof extraActs==='function'?extraActs(r):''}</div></td></tr>`).join('')}</tbody></table>`;
+ $('#list').innerHTML=`<table class="list stack"><thead><tr><th>Data</th><th>Reg. Nº</th><th>Modelo</th><th>Empresa</th><th>Cliente</th><th>Nº de série</th><th>Situação / próxima calibração</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr class="open" data-id="${esc(r.id)}"><td>${brDate(r.id_?.data)}</td><td>${esc(r.id_?.reg||'—')}</td><td>${esc(r.id_?.modelo||r.tipo||'EEG-1200')}</td><td>${co(r).nome}</td><td>${esc(r.id_?.cliente||'Sem cliente')}</td><td>${esc(r.id_?.serie||'—')}</td><td>${r.status==='concluido'?brDate(r.fim?.proxima)+' ':''}${dueTag(r,latest)}${r.src?' <span class="tag t-mut">Planilha</span>':''}${quando(r)}</td><td><div class="acts"><button data-a="dup" data-id="${esc(r.id)}">Nova calibração</button>${canDelete()?`<button data-a="del" data-id="${esc(r.id)}">Excluir</button>`:''}${typeof extraActs==='function'?extraActs(r):''}</div></td></tr>`).join('')}</tbody></table>`;
 }
 $('#list').addEventListener('click',e=>{const b=e.target.closest('button');if(b){e.stopPropagation();const r=reports.find(x=>x.id===b.dataset.id);if(typeof onListAction==='function'&&onListAction(b.dataset.a,r))return;
  if(b.dataset.a==='new')newDlg();
@@ -164,7 +165,7 @@ $('#tabEdit').addEventListener('click',()=>cur&&show('edit'));
 function open(r,isNew){cur=r;r.tipo=MODELS[r.tipo]?r.tipo:'EEG-1200';for(const k of['m','chk','obs','amb','fim','id_','sig','adj'])r[k]=r[k]||{};r.equip=r.equip||[];r.sig.exec=r.sig.exec||{};r.sig.resp=r.sig.resp||{};r.id_.empresa=r.id_.empresa||'biomed';
  if(r.id_.tecnico&&!r.sig.exec.nome)r.sig.exec.nome=r.id_.tecnico;
  for(const k of['exec','resp'])if(r.sig[k].reg)r.sig[k].reg=regFix(r.sig[k].reg);
- const F=flat(r);curTest=F.tests[0]?.k||'';$('#tabEdit').disabled=false;$('#saveSt').textContent=isNew?'Novo relatório — ainda não salvo':'Salvo';renderForm();show('edit')}
+ const F=flat(r);curTest=F.tests[0]?.k||'';$('#tabEdit').disabled=false;$('#saveSt').textContent=isNew?'Novo relatório — ainda não salvo':r.status==='concluido'?'Concluído em '+stampTxt(r.concluidoEm||r.updatedAt):r.updatedAt?'Salvo em '+stampTxt(r.updatedAt):'Salvo';renderForm();show('edit')}
 
 /* ---------- Editor ---------- */
 function secList(){const F=flat(cur);return[['s-id','Identificação'],...F.chk.map(g=>['s-'+g.k,g.t.replace(' do equipamento','')]),...(F.tests.length?[['s-med','Medições por canal']]:[]),...(F.adj.length?[['s-adj','Ajustes de ganho e estimulações']]:[]),['s-amb','Condições ambientais'],['s-eq','Equipamentos utilizados'],['s-fim','Conclusão e assinaturas']]}
@@ -285,7 +286,7 @@ document.addEventListener('click',async e=>{
 });
 $('#bDraft').addEventListener('click',async()=>{if(!cur)return;const b=$('#bDraft');b.disabled=true;clearTimeout(timer);timer=null;while(saving)await new Promise(r=>setTimeout(r,100));cur.updatedAt=Date.now();await persist();b.disabled=false;
  const ok=/^Salvo/.test($('#saveSt').textContent);if(!ok){toast($('#saveSt').textContent);return}const v=verdict(cur);toast(cur.status==='concluido'?'Alterações salvas.':v.pend?`Rascunho salvo (faltam ${v.pend} itens). Continue depois pela lista de relatórios.`:'Rascunho salvo. Falta concluir o relatório.')});
-$('#bDone').addEventListener('click',()=>{if(cur.status==='concluido'){cur.status='rascunho'}else{const v=verdict(cur);if(v.pend){toast(`Ainda faltam ${v.pend} itens. Preencha ou use N.A. / “-” antes de concluir.`);return}if(!cur.id_.reg){toast('Preencha o Reg. Nº antes de concluir.');jump('s-id');return}if(signedCount(cur)<2){toast('Faltam as assinaturas do técnico executor e do responsável técnico.');jump('s-fim');return}if(!cur.fim.proxima)cur.fim.proxima=nextDue(cur.id_.data||today());cur.status='concluido';toast('Relatório concluído.')}clearTimeout(timer);persist();renderForm()});
+$('#bDone').addEventListener('click',()=>{if(cur.status==='concluido'){cur.status='rascunho';cur.reabertoEm=Date.now();delete cur.concluidoEm}else{const v=verdict(cur);if(v.pend){toast(`Ainda faltam ${v.pend} itens. Preencha ou use N.A. / “-” antes de concluir.`);return}if(!cur.id_.reg){toast('Preencha o Reg. Nº antes de concluir.');jump('s-id');return}if(signedCount(cur)<2){toast('Faltam as assinaturas do técnico executor e do responsável técnico.');jump('s-fim');return}if(!cur.fim.proxima)cur.fim.proxima=nextDue(cur.id_.data||today());cur.status='concluido';cur.concluidoEm=Date.now();toast('Relatório concluído.')}clearTimeout(timer);persist();renderForm()});
 
 /* ---------- Planilha CSV: modelo e importação ---------- */
 function csvLine(a){return a.map(v=>{v=String(v??'');return/[";\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')}
@@ -491,7 +492,7 @@ $('#bPdf').addEventListener('click',async()=>{
    doc.setDrawColor(30);doc.setLineWidth(.3);doc.line(x,y,x+70,y);font('normal',10);doc.text(s.nome||'',x+35,y+4.8,{align:'center'});doc.text(regFix(s.reg),x+35,y+9.3,{align:'center'});font('bold',10);doc.text(role,x+35,y+13.8,{align:'center'});
    if(s.at){font('normal',7.5,[90,90,90]);doc.text(`Assinado eletronicamente em ${stampTxt(s.at)}`,x+35,y+18,{align:'center'})}});
   const np=doc.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.addImage(logo,'JPEG',L,8,CW,lh);
-   doc.setDrawColor(...BLUE);doc.setLineWidth(.6);doc.line(L,8+lh+1.5,R,8+lh+1.5);font('normal',9,BLUE);doc.text(`Reg. Nº ${reg}`,L,8+lh+6);doc.text(`Página ${i} de ${np}`,R,8+lh+6,{align:'right'});
+   doc.setDrawColor(...BLUE);doc.setLineWidth(.6);doc.line(L,8+lh+1.5,R,8+lh+1.5);font('normal',9,BLUE);doc.text(`Reg. Nº ${reg}`,L,8+lh+6);doc.text(`Página ${i} de ${np}`,R,8+lh+6,{align:'right'});doc.text(cur.status==='concluido'?`Concluído em ${stampTxt(cur.concluidoEm||cur.updatedAt||Date.now())}`:`Rascunho · gerado em ${stampTxt(Date.now())}`,L+CW/2,8+lh+6,{align:'center'});
    doc.addImage(foot,'JPEG',L,fy,CW,fh)}
   await save(fname('pdf'),doc.output('blob'))
  }catch(err){console.error(err);toast('Não foi possível gerar o PDF.')}

@@ -31,6 +31,7 @@ select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius
 .who button.alerta{background:#fff;color:var(--prd);font-weight:700}
 .aviso-inat{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:80;background:var(--warnb);color:var(--warn);font-weight:600;padding:12px 18px;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.18);max-width:92vw;text-align:center}
 .ap p{font-size:14px;line-height:1.55;margin:0 0 10px}
+.quando{display:inline-block;margin-top:4px;font-size:12.5px;color:var(--mut)}
 .um.fixo,#um .um:has(#apT){z-index:45}
 </style>
 '''
