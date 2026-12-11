@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ZgmzzJSXQChuAItLBqWuU+zc1E3+Zv8y04a7S31cqJA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-d/FAgjoFh4It8UuSYO69i+sorfRnN6QBZ7ywMR96cPI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Laudos · Biomed e Eletromed</title>
@@ -528,7 +528,7 @@ function avisoPrivacidade(){$('#um').innerHTML=`<div class="um" role="dialog" ar
 <p><strong>Por quanto tempo.</strong> Os relatórios ficam guardados enquanto forem necessários para comprovar o serviço e atender obrigações legais. Versões antigas do histórico e a planilha original anexada são apagadas 5 anos após a conclusão; pedidos de exclusão ou reabertura já decididos, após 2 anos.</p>
 <p><strong>Seus direitos.</strong> O titular pode pedir confirmação, acesso, correção, anonimização ou eliminação dos seus dados (art. 18). ${(window.LAUDOS_CONFIG?.privacidade?.contato)?'Contato: '+esc(LAUDOS_CONFIG.privacidade.contato)+'.':'Fale com a empresa que emitiu o relatório: Biomed, (21) 2483-3000, www.biomedidas.com.br.'}</p></div>
 <div class="tools" style="justify-content:flex-end"><button type="button" class="btn" data-x="close">Fechar</button></div></div></div>`}
-(function(){const f=$('#fLogin');if(f&&!$('#lLembra')){const l=document.createElement('label');l.className='lembra';l.innerHTML='<input type="checkbox" id="lLembra"> <span>Lembrar deste dispositivo por 30 dias<small>Não pede o código de novo e só desconecta após 8 horas sem uso. Use apenas em computador ou celular pessoal.</small></span>';$('#lErr').before(l)}
+(function(){const f=$('#fLogin');if(f&&!$('#lLembra')){const l=document.createElement('label');l.className='lembra';l.innerHTML='<input type="checkbox" id="lLembra"> <span>Lembrar deste dispositivo</span>';$('#lErr').before(l)}
  if(f&&!$('#apLink')){const b=document.createElement('button');b.type='button';b.id='apLink';b.className='lnk';b.textContent='Aviso de privacidade (LGPD)';b.style.cssText='justify-self:center;margin-top:4px';b.onclick=avisoPrivacidade;f.append(b)}
  const w=$('.who');if(w&&!$('#apLink2')){const b=document.createElement('button');b.type='button';b.id='apLink2';b.textContent='Privacidade';b.onclick=avisoPrivacidade;const o=$('#bOut');o?o.before(b):w.append(b)}})();
 
