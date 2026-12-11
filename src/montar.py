@@ -29,6 +29,9 @@ select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius
 .papel-adm .imp,.papel-adm #bNew,.papel-adm [data-a=dup]{display:none!important}
 .login .logos img{height:56px!important;max-width:85%!important}
 .who button.alerta{background:#fff;color:var(--prd);font-weight:700}
+.aviso-inat{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:80;background:var(--warnb);color:var(--warn);font-weight:600;padding:12px 18px;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.18);max-width:92vw;text-align:center}
+.ap p{font-size:14px;line-height:1.55;margin:0 0 10px}
+.um.fixo,#um .um:has(#apT){z-index:45}
 </style>
 '''
 IMP='''  <section class="imp" aria-label="Importar planilha">
@@ -55,13 +58,29 @@ def claude_extra(p):
     p=re.sub(r'<meta name="claude:search" content="[^"]*">','<meta name="claude:search" content="Aplicativo para preencher relatórios de verificação e calibração de eletroencefalógrafos (EEG-1200, EEG-9100, EEG-9200) e eletroneuromiógrafos (MEB-9600, 9400, 9200, 9100, 2300) em nome de uma de duas empresas, com logotipo e rodapé de cada uma. O técnico escolhe o modelo, marca os testes, digita medições por canal e ajustes de estimulação, ou importa uma planilha CSV que monta o relatório sozinho, e depois colhe as assinaturas eletrônicas e baixa o laudo em PDF no padrão ABNT. Parecido com um sistema de laudos de engenharia clínica.">',p)
     p=p.replace('<title>Calibração EEG-1200</title>','<title>Calibração EEG-1200</title>')
     return p
+FONTE='''<style>@font-face{font-family:'Literata';font-style:normal;font-display:swap;font-weight:200 900;src:url(fonts/literata-latin-ext-opsz-normal.woff2) format('woff2-variations');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Literata';font-style:normal;font-display:swap;font-weight:200 900;src:url(fonts/literata-latin-opsz-normal.woff2) format('woff2-variations');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>'''
+def GH(p):
+    p=p.replace('<title>Laudos EEG-1200 · Biomed e Eletromed</title>','<title>Laudos · Biomed e Eletromed</title>').replace('<h2>Laudos EEG-1200</h2>','<h2>Relatórios de calibração</h2>')
+    p=re.sub(r'<link rel="preconnect" href="https://fonts.googleapis.com">\n?','',p)
+    p=re.sub(r'<link href="https://fonts.googleapis.com/[^"]*" rel="stylesheet">\n?',FONTE+'\n',p)
+    p=p.replace('</head>','<script src="config.js"></script>\n<script src="vendor/supabase.js"></script>\n</head>',1)
+    return p.replace('</head>','<style>.bnote{font-size:14px;color:var(--mut);margin:0 0 12px}label.btn{display:inline-flex;align-items:center;cursor:pointer}#bMig{margin:0 0 14px}</style>\n</head>',1)
+def CSP(out):
+    """Política de segurança: só scripts do próprio site (scripts embutidos liberados por hash) e conexões só com o Supabase."""
+    import hashlib,base64
+    h=open(out).read()
+    hs=[]
+    for m in re.finditer(r'<script>(.*?)</script>',h,re.S):
+        hs.append("'sha256-"+base64.b64encode(hashlib.sha256(m.group(1).encode()).digest()).decode()+"'")
+    pol=("default-src 'self'; script-src 'self' "+' '.join(hs)+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; "
+         "connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'")
+    h=h.replace('<meta charset="utf-8">','<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="'+pol+'">\n<meta name="referrer" content="no-referrer">',1)
+    open(out,'w').write(h)
 
 import os
 AQUI=os.path.dirname(os.path.abspath(__file__))
 os.chdir(AQUI)
 core=open('core.js').read()
-def gh_extra(p):
-    p=p.replace('<title>Laudos EEG-1200 · Biomed e Eletromed</title>','<title>Laudos · Biomed e Eletromed</title>').replace('<h2>Laudos EEG-1200</h2>','<h2>Relatórios de calibração</h2>')
-    p=p.replace('</head>','<script src="config.js"></script>\n<script src="vendor/supabase.js"></script>\n</head>',1)
-    return p.replace('</head>','<style>.bnote{font-size:14px;color:var(--mut);margin:0 0 12px}label.btn{display:inline-flex;align-items:center;cursor:pointer}#bMig{margin:0 0 14px}</style>\n</head>',1)
-build('shell_server.html','store_hybrid.js','save_server.js',"await loadScript('vendor/jspdf.umd.min.js');await loadScript('vendor/jspdf.plugin.autotable.min.js')",'../index.html',gh_extra,"'vendor/xlsx.full.min.js'")
+build('shell_server.html','store_hybrid.js','save_server.js',"await loadScript('vendor/jspdf.umd.min.js');await loadScript('vendor/jspdf.plugin.autotable.min.js')",'../index.html',GH,"'vendor/xlsx.full.min.js'")
+CSP('../index.html')
