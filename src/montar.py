@@ -85,4 +85,7 @@ AQUI=os.path.dirname(os.path.abspath(__file__))
 os.chdir(AQUI)
 core=open('core.js').read()
 build('shell_server.html','store_hybrid.js','save_server.js',"await loadScript('vendor/jspdf.umd.min.js');await loadScript('vendor/jspdf.plugin.autotable.min.js')",'../index.html',GH,"'vendor/xlsx.full.min.js'")
+h=open('../index.html').read()
+h=h.replace('</body>','<script src="acomp.js"></script>\n</body>',1) if 'acomp.js' not in h else h
+open('../index.html','w').write(h)
 CSP('../index.html')

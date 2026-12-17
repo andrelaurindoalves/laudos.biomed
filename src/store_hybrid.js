@@ -21,7 +21,7 @@ async function initStore(){
  if(!SHARED){$('.who').querySelectorAll('button').forEach(b=>b.hidden=true);try{idb=await openIDB();reports=await req(store('readonly').getAll());setSync('Salvo neste navegador');try{navigator.storage?.persist?.()}catch{}}catch{setSync('Este navegador não permite salvar')}
   mode='local';renderList();$('#bnote').innerHTML='Os relatórios ficam guardados <strong>só neste navegador</strong>. Para todos verem os mesmos relatórios em qualquer dispositivo, configure o banco compartilhado (veja o README). Enquanto isso, use <strong>Backup</strong> com frequência.';return}
  $('#bnote').textContent='Banco compartilhado: todos os usuários veem os mesmos relatórios, em qualquer dispositivo.';
- sb=supabase.createClient(LAUDOS_CONFIG.supabaseUrl.replace(/\/$/,''),LAUDOS_CONFIG.supabaseAnonKey);
+ sb=supabase.createClient(LAUDOS_CONFIG.supabaseUrl.replace(/\/$/,''),LAUDOS_CONFIG.supabaseAnonKey);window.__sb=sb;
  if(sessaoVencida()){await sair('inatividade');return}
  try{const u=await loadMe();if(!u){showLogin();return}await portao(u);setMe(u);marcaAtividade();await loadReports()}catch(e){$('#lErr').textContent=e.message;showLogin()}
  setInterval(()=>{if(me&&$('#vEdit').hidden)loadReports()},30000)}

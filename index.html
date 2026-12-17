@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-NuJhPMvwg2SyzFRH+SH2ydXdnR1hF+QbLMLcKVPc12k='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Kx+bFXpGKuiGWqGhJXuz4ePSBCPbnGMrtvUQNDBLgmM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Laudos · Biomed e Eletromed</title>
@@ -401,7 +401,7 @@ async function initStore(){
  if(!SHARED){$('.who').querySelectorAll('button').forEach(b=>b.hidden=true);try{idb=await openIDB();reports=await req(store('readonly').getAll());setSync('Salvo neste navegador');try{navigator.storage?.persist?.()}catch{}}catch{setSync('Este navegador não permite salvar')}
   mode='local';renderList();$('#bnote').innerHTML='Os relatórios ficam guardados <strong>só neste navegador</strong>. Para todos verem os mesmos relatórios em qualquer dispositivo, configure o banco compartilhado (veja o README). Enquanto isso, use <strong>Backup</strong> com frequência.';return}
  $('#bnote').textContent='Banco compartilhado: todos os usuários veem os mesmos relatórios, em qualquer dispositivo.';
- sb=supabase.createClient(LAUDOS_CONFIG.supabaseUrl.replace(/\/$/,''),LAUDOS_CONFIG.supabaseAnonKey);
+ sb=supabase.createClient(LAUDOS_CONFIG.supabaseUrl.replace(/\/$/,''),LAUDOS_CONFIG.supabaseAnonKey);window.__sb=sb;
  if(sessaoVencida()){await sair('inatividade');return}
  try{const u=await loadMe();if(!u){showLogin();return}await portao(u);setMe(u);marcaAtividade();await loadReports()}catch(e){$('#lErr').textContent=e.message;showLogin()}
  setInterval(()=>{if(me&&$('#vEdit').hidden)loadReports()},30000)}
@@ -933,5 +933,6 @@ renderList();initStore();
 }
 
 </script>
+<script src="acomp.js"></script>
 </body>
 </html>
