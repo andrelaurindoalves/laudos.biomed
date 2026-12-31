@@ -47,7 +47,7 @@ async function carregar(){
   carregando=true;$('#acTbl').innerHTML='<p class="muted">Carregando…</p>';
   const pega=async t=>{let out=[],de=0;for(;;){const{data,error}=await sb.from(t).select('*').range(de,de+999);if(error)throw error;out=out.concat(data);if(data.length<1000)return out;de+=1000}};
   try{const[e,r,c,i]=await Promise.all([pega('acomp_equip'),pega('acomp_rel'),pega('clientes_contato'),pega('acomp_info')]);
-    E=e;R=r;c.forEach(x=>{if(x.cod)C[x.cod]=(C[x.cod]||[]).concat(x.emails||[])});info=i[0];
+    E=e;R=r;c.forEach(x=>{const k=ck(x);C[k]=(C[k]||[]).concat(x.emails||[])});info=i[0];
     $('#acInfo').textContent=info?'Dados de '+br((info.atualizado_em||'').slice(0,10))+'.':'';
     $('#acSt').value='pend';$('#acUlt').value='2025';desenha()}
   catch(err){$('#acTbl').innerHTML='<p class="muted">Não foi possível carregar ('+esc(err.message||err)+').</p>'}finally{carregando=false}}

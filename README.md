@@ -85,3 +85,6 @@ python3 src/montar.py
 - **Prazo de guarda:** todo dia 1º o banco apaga versões do histórico e planilhas originais com mais de 5 anos e pedidos decididos com mais de 2 anos (`supabase/008_seguranca_lgpd.sql`). Os laudos ficam.
 - **Aviso de privacidade:** link na tela de login e no topo. Para mostrar o contato do encarregado, acrescente em `config.js`: `privacidade: { contato: 'Nome – e-mail' }`.
 - **Sem serviços externos:** fontes e bibliotecas são servidas pelo próprio site, e a política de segurança (CSP) só permite conexões com o Supabase.
+
+### Aba Contatos
+Mostra os clientes para renovar a manutenção (feitos em 2025 e não em 2026; feitos em 2026 que vencem em 2027), com e-mail para copiar ou abrir no Outlook. Os e-mails ficam na tabela `clientes_contato` do Supabase, lida só por usuários ativos e alterada só por administradores. **Não** coloque e-mails de clientes neste repositório, que é público.
