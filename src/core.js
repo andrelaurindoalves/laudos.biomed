@@ -22,7 +22,7 @@ const CO={
  eletromed:{nome:'Eletromed',razao:'ELETROMED ELETRÔNICA MÉDICA LTDA',cnpj:'30.707.210/0001-85',end1:'Avenida das Américas, 500 Bloco 2 – Sala 213',end2:'Barra da Tijuca, Rio de Janeiro – RJ',logo:'assets/eletromed-logo.jpg',foot:'assets/eletromed-rodape.jpg',lr:208/1295,fr:176/1298,
   cat:[['Gerador de funções, marca ICEL, modelo GV-2010 Nº série GV-20101849137','2012149/2026'],['Termo-higrômetro, marca Minipa, modelo MT-242A Nº série 1482549','4226/2025']]}
 };
-const PEOPLE={exec:[['João Victor','CFT 154.039.467-05'],['André Laurindo','CFT 175.679.747-11']],resp:[['Denis Vasconcelos','CREA 200285994-9']]};
+const PEOPLE={exec:[['João Victor','CFT 154.039.467-05'],['André Laurindo','CFT 175.679.747-11']],resp:[['Denis Vasconcelos','CREA 200285994-9'],['José Gonçalves','']]};
 
 /* ---------- Medições por canal (EEG) ---------- */
 const BASE=['PG1','FP1','F3','C3','P3','O1','F7','T3','T5','T1','A1','PG2','FP2','F4','C4','P4','O2','F8','T4','T6','T2','A2','FZ','CZ','PZ'];
@@ -174,7 +174,7 @@ function segBtns(path,val,x){const o=[['ok',okTxt(x)],['fail',failTxt(x)],['na',
 function catalog(){const seen=new Set(cur.equip.map(e=>e.d)),out=[];const add=(d,c)=>{if(d&&!seen.has(d)){seen.add(d);out.push([d,c])}};
  co(cur).cat.forEach(([d,c])=>add(d,c));for(const r of reports)if(r.id_?.empresa===cur.id_.empresa)(r.equip||[]).forEach(e=>add(e.d,e.c));for(const k in CO)CO[k].cat.forEach(([d,c])=>add(d,c));return out}
 function sigCard(k,title){const s=cur.sig[k]||{},ok=typeof s.img==='string'&&s.img.startsWith('data:image/png;base64,');
- return`<div class="sig"><h3>${title}</h3><div class="fields"><label>Nome<input data-p="sig.${k}.nome" list="${k==='exec'?'dlExec':'dlResp'}" value="${esc(s.nome||'')}"></label><label>Registro (CFT / CREA)<input data-p="sig.${k}.reg" value="${esc(s.reg||'')}"></label></div>
+ return`<div class="sig"><h3>${title}</h3><div class="fields"><label>Nome<input data-p="sig.${k}.nome" list="${k==='exec'?'dlExec':'dlResp'}" value="${esc(s.nome||'')}"></label><label>Registro (CFT / CREA)<input data-p="sig.${k}.reg" value="${esc(s.reg||'')}"></label></div>${k==='resp'&&!ok?`<div class="tools" role="group" aria-label="Escolher o responsável técnico" style="margin:0">${PEOPLE.resp.map(p=>`<button class="btn" data-resp="${esc(p[0])}" aria-pressed="${s.nome===p[0]}">${s.nome===p[0]?'✓ ':''}${esc(p[0])}</button>`).join('')}</div>`:''}
  ${ok?`<div class="signed"><img src="${esc(s.img)}" alt="Assinatura de ${esc(s.nome||'')}"></div><span class="stamp">Assinado eletronicamente em ${stampTxt(s.at)}${s.byName?' · '+esc(s.byName):''}</span><div class="tools" style="margin:0"><button class="btn gh" data-unsign="${k}">Refazer assinatura</button></div>`
  :`<div class="pad"><canvas id="pad-${k}" width="600" height="180"></canvas><span>Assine aqui com o dedo, a caneta ou o mouse</span></div><div class="tools" style="margin:0"><label class="btn">Importar imagem<input type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" data-sigimg="${k}" hidden></label><button class="btn" data-clr="${k}">Limpar</button><button class="btn pri" data-sign="${k}">Confirmar assinatura</button></div><p class="muted" style="font-size:13px;margin:6px 0 0">Ou importe uma imagem da assinatura (JPG ou PNG, até 10 MB).</p>`}</div>`}
 function renderForm(){
@@ -201,7 +201,7 @@ if(typeof afterRender==='function')afterRender();
 }
 function fillLists(){const g=k=>{const m=new Map(PEOPLE[k].map(p=>[p[0],p[1]]));for(const r of reports){const s=r.sig?.[k];if(s?.nome&&!m.has(s.nome))m.set(s.nome,s.reg||'')}return m};
  for(const[k,id]of[['exec','#dlExec'],['resp','#dlResp']]){const m=g(k);$(id).innerHTML=[...m.keys()].map(n=>`<option value="${esc(n)}">`).join('')}}
-function personReg(k,name){for(const p of PEOPLE[k])if(p[0]===name)return p[1];for(const r of reports){const s=r.sig?.[k];if(s?.nome===name&&s.reg)return s.reg}return null}
+function personReg(k,name){for(const p of PEOPLE[k])if(p[0]===name&&p[1])return p[1];for(const r of reports){const s=r.sig?.[k];if(s?.nome===name&&s.reg)return s.reg}return null}
 function renderEq(){
  $('#eqList').innerHTML=cur.equip.length?cur.equip.map((e,i)=>`<div class="eqr"><label>Instrumento (descrição, marca, modelo, nº de série)<input data-eq="${i}" data-f="d" value="${esc(e.d||'')}"></label><label>Certificado de calibração Nº<input data-eq="${i}" data-f="c" value="${esc(e.c||'')}"></label><button class="x" data-eqdel="${i}" aria-label="Remover instrumento">×</button></div>`).join(''):'<p class="muted" style="margin:0">Nenhum instrumento. Se ficar vazio, a seção não aparece no PDF.</p>';
  const c=catalog();$('#eqCat').innerHTML=c.map(([d],i)=>`<button data-cat="${i}">+ ${esc(d)}</button>`).join('');
@@ -261,7 +261,7 @@ $('#form').addEventListener('input',e=>{const el=e.target;
  if(el.dataset.adj){cur.adj[el.dataset.adj]=cur.adj[el.dataset.adj]||{};cur.adj[el.dataset.adj][el.dataset.i]=el.value.trim();touch();refresh();return}
  if(el.dataset.p){setPath(el.dataset.p,el.value);const p=el.dataset.p;
   if(p==='id_.data'&&el.value){cur.fim.proxima=nextDue(el.value);const px=$('[data-p="fim.proxima"]');if(px)px.value=cur.fim.proxima}
-  if(/^sig\.(exec|resp)\.nome$/.test(p)){const k=p.split('.')[1],rg=personReg(k,el.value);if(rg){cur.sig[k].reg=rg;const ri=$(`[data-p="sig.${k}.reg"]`);if(ri)ri.value=rg}}
+  if(/^sig\.(exec|resp)\.nome$/.test(p)){const k=p.split('.')[1],at=cur.sig[k].reg,rg=personReg(k,el.value)||(PEOPLE[k].some(p=>p[1]&&p[1]===at&&p[0]!==el.value)?'':null);if(rg!==null){cur.sig[k].reg=rg;const ri=$(`[data-p="sig.${k}.reg"]`);if(ri)ri.value=rg}}
   touch();if(p==='id_.reg'||p==='id_.modelo'||!p.startsWith('id_'))refresh();return}
  if(el.dataset.m){cur.m[curTest]=cur.m[curTest]||{};cur.m[curTest][el.dataset.m]=el.value.trim();touch();refresh()}});
 $('#form').addEventListener('change',e=>{if(e.target.dataset.tipo===undefined)return;const nt=e.target.value,old=cur.tipo;
@@ -272,7 +272,7 @@ $('#form').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.dataset.
 function jump(id){document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'})}
 function goCh(test,c){if(test&&test!==curTest){curTest=test;renderTest();refresh()}jump('s-med');setTimeout(()=>{const i=document.getElementById('i-'+c);if(i){i.focus({preventScroll:true});i.select();i.scrollIntoView({block:'center',behavior:'smooth'})}},350)}
 document.addEventListener('click',async e=>{
- if($('#vEdit').hidden)return;const b=e.target.closest('[data-seg],[data-all],[data-t],[data-js],[data-jt],[data-go],[data-co],[data-cat],[data-eqdel],[data-clr],[data-sign],[data-unsign],#bPaste,#bClr,#bApply,#bEqAdd,#bSrc');if(!b)return;
+ if($('#vEdit').hidden)return;const b=e.target.closest('[data-seg],[data-all],[data-t],[data-js],[data-jt],[data-go],[data-co],[data-cat],[data-eqdel],[data-clr],[data-sign],[data-unsign],[data-resp],#bPaste,#bClr,#bApply,#bEqAdd,#bSrc');if(!b)return;
  const d=b.dataset;
  if(d.seg){const k=d.seg.split('.')[1];cur.chk[k]=cur.chk[k]===d.v?'':d.v;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',cur.chk[k]===x.dataset.v));touch();refresh()}
  else if(d.all){const g=flat(cur).chk.find(x=>x.k===d.all);g.items.forEach((_,i)=>cur.chk[g.k+i]='ok');renderForm();touch();jump('s-'+g.k)}
@@ -284,6 +284,7 @@ document.addEventListener('click',async e=>{
  else if(d.clr){const c=document.getElementById('pad-'+d.clr);c.getContext('2d').clearRect(0,0,c.width,c.height);ink[d.clr]=false}
  else if(d.sign){const k=d.sign;if(!cur.sig[k].nome){toast('Preencha o nome antes de assinar.');return}if(!ink[k]){toast('Faça a assinatura no quadro.');return}
   const c=document.getElementById('pad-'+k),w=await whoSigns();cur.sig[k].img=c.toDataURL('image/png');cur.sig[k].at=Date.now();cur.sig[k].by=w.by;cur.sig[k].byName=w.byName;renderSigs();refresh();touch();toast('Assinatura registrada.')}
+ else if(d.resp){cur.sig.resp.nome=d.resp;cur.sig.resp.reg=personReg('resp',d.resp)||'';renderSigs();refresh();touch();if(!cur.sig.resp.reg){toast('Preencha o registro (CREA ou CFT) de '+d.resp+'.');$('[data-p="sig.resp.reg"]')?.focus()}}
  else if(d.unsign){const k=d.unsign;for(const f2 of['img','at','by','byName'])delete cur.sig[k][f2];renderSigs();refresh();touch()}
  else if(d.t){curTest=d.t;renderTest();refresh()}
  else if(d.jt)goCh(d.jt,d.jc);
@@ -295,7 +296,7 @@ document.addEventListener('click',async e=>{
 });
 $('#bDraft').addEventListener('click',async()=>{if(!cur)return;const b=$('#bDraft');b.disabled=true;clearTimeout(timer);timer=null;while(saving)await new Promise(r=>setTimeout(r,100));cur.updatedAt=Date.now();await persist();b.disabled=false;
  const ok=/^Salvo/.test($('#saveSt').textContent);if(!ok){toast($('#saveSt').textContent);return}const v=verdict(cur);toast(cur.status==='concluido'?'Alterações salvas.':v.pend?`Rascunho salvo (faltam ${v.pend} itens). Continue depois pela lista de relatórios.`:'Rascunho salvo. Falta concluir o relatório.')});
-$('#bDone').addEventListener('click',()=>{if(cur.status==='concluido'){cur.status='rascunho';cur.reabertoEm=Date.now();delete cur.concluidoEm}else{const v=verdict(cur);if(v.pend){toast(`Ainda faltam ${v.pend} itens. Preencha ou use N.A. / “-” antes de concluir.`);return}if(!cur.id_.reg){toast('Preencha o Reg. Nº antes de concluir.');jump('s-id');return}if(signedCount(cur)<2){toast('Faltam as assinaturas do técnico executor e do responsável técnico.');jump('s-fim');return}if(!cur.fim.proxima)cur.fim.proxima=nextDue(cur.id_.data||today());cur.status='concluido';cur.concluidoEm=Date.now();toast('Relatório concluído.')}clearTimeout(timer);persist();renderForm()});
+$('#bDone').addEventListener('click',()=>{if(cur.status==='concluido'){cur.status='rascunho';cur.reabertoEm=Date.now();delete cur.concluidoEm}else{const v=verdict(cur);if(v.pend){toast(`Ainda faltam ${v.pend} itens. Preencha ou use N.A. / “-” antes de concluir.`);return}if(!cur.id_.reg){toast('Preencha o Reg. Nº antes de concluir.');jump('s-id');return}if(signedCount(cur)<2){toast('Faltam as assinaturas do técnico executor e do responsável técnico.');jump('s-fim');return}if(!String(cur.sig.resp.reg||'').trim()){toast('Preencha o registro (CREA ou CFT) do responsável técnico antes de concluir.');jump('s-fim');return}if(!cur.fim.proxima)cur.fim.proxima=nextDue(cur.id_.data||today());cur.status='concluido';cur.concluidoEm=Date.now();toast('Relatório concluído.')}clearTimeout(timer);persist();renderForm()});
 
 /* ---------- Planilha CSV: modelo e importação ---------- */
 function csvLine(a){return a.map(v=>{v=String(v??'');return/[";\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')}
