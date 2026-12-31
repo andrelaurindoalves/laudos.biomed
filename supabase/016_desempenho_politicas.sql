@@ -1,0 +1,4 @@
+-- Aplicado em 31/12/2026: mesmas regras de acesso, escritas de forma mais rápida.
+-- Índice em reports(autor); auth.uid() e is_*() dentro de (select ...); regras de administrador
+-- separadas em criar/alterar/excluir (a leitura continua pela regra "_ler").
+-- Ver a migração "desempenho_politicas" no Supabase para o texto completo.
