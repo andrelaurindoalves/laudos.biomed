@@ -11,7 +11,7 @@ const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no
 async function localAll(){try{idb=idb||await openIDB();return await req(store('readonly').getAll())}catch{return[]}}
 /* Supabase */
 function setMe(u){me=u;document.body.classList.toggle('papel-adm',limitedEdit());$('#uName').textContent=u.nome||u.email;$('#bUsers').hidden=!u.admin;histUI();solUI()}
-function showLogin(){$('#login').hidden=false;setTimeout(()=>$('#lEmail').focus(),50)}
+function showLogin(){$('#login').hidden=false;poeRobo('login',$('#lErr'));setTimeout(()=>$('#lEmail').focus(),50)}
 async function loadMe(){const{data:{user}}=await sb.auth.getUser();if(!user)return null;
  const{data,error}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();if(error)throw sbErr(error);
  if(!data||!data.ativo){await sb.auth.signOut();throw new Error('Seu usuário ainda não foi ativado. Peça a um administrador para ativar o seu acesso.')}return data}
@@ -22,11 +22,12 @@ async function initStore(){
   mode='local';renderList();$('#bnote').innerHTML='Os relatórios ficam guardados <strong>só neste navegador</strong>. Para todos verem os mesmos relatórios em qualquer dispositivo, configure o banco compartilhado (veja o README). Enquanto isso, use <strong>Backup</strong> com frequência.';return}
  $('#bnote').textContent='Banco compartilhado: todos os usuários veem os mesmos relatórios, em qualquer dispositivo.';
  sb=supabase.createClient(LAUDOS_CONFIG.supabaseUrl.replace(/\/$/,''),LAUDOS_CONFIG.supabaseAnonKey);window.__sb=sb;
+ if(await recuperaSenha())return;
  if(sessaoVencida()){await sair('inatividade');return}
  try{const u=await loadMe();if(!u){showLogin();return}await portao(u);setMe(u);marcaAtividade();await loadReports()}catch(e){$('#lErr').textContent=e.message;showLogin()}
  setInterval(()=>{if(me&&$('#vEdit').hidden)loadReports()},30000)}
-$('#fLogin').addEventListener('submit',async e=>{e.preventDefault();$('#lErr').textContent='';if(!sb)return;const b=e.target.querySelector('button');b.disabled=true;
- try{const{error}=await sb.auth.signInWithPassword({email:$('#lEmail').value.trim(),password:$('#lPass').value});if(error)throw new Error(/invalid login/i.test(error.message)?'E-mail ou senha incorretos.':/not confirmed/i.test(error.message)?'E-mail ainda não confirmado. Peça ao administrador para confirmar o usuário no Supabase.':error.message);
+$('#fLogin').addEventListener('submit',async e=>{e.preventDefault();$('#lErr').textContent='';if(!sb)return;if(faltaRobo('login')){$('#lErr').textContent=ROBO_ERRO;return}const b=e.target.querySelector('button');b.disabled=true;
+ try{const{error}=await sb.auth.signInWithPassword({email:$('#lEmail').value.trim(),password:$('#lPass').value,options:opRobo('login')});novoRobo('login');if(error)throw new Error(/captcha/i.test(error.message)?ROBO_ERRO:/failed to fetch|network|load failed/i.test(error.message)?'Sem conexão com o servidor. Confira a internet e tente de novo.':/invalid login/i.test(error.message)?'E-mail ou senha incorretos.':/not confirmed/i.test(error.message)?'E-mail ainda não confirmado. Peça ao administrador para confirmar o usuário no Supabase.':error.message);
   const u=await loadMe();$('#login').hidden=true;$('#lPass').value='';await portao(u);try{if($('#lLembra')?.checked)localStorage.setItem(K_LEMBRA,String(Date.now()+LEMBRA_DIAS*864e5));else localStorage.removeItem(K_LEMBRA)}catch{}setMe(u);marcaAtividade();await loadReports()}catch(err){$('#lErr').textContent=err.message;$('#login').hidden=false}b.disabled=false});
 $('#bOut').addEventListener('click',()=>sair());
 function limitedEdit(){return SHARED&&!!me&&!me.admin&&me.papel==='administrativo'}
@@ -64,9 +65,10 @@ async function usersModal(){const{data:users,error}=await sb.from('profiles').se
  $('#um').querySelectorAll('[data-un]').forEach(i=>i.onchange=async()=>{const{error}=await sb.from('profiles').update({nome:i.value.trim()}).eq('id',i.dataset.un);if(error)toast(error.message);else{toast('Nome salvo.');if(i.dataset.un===me.id){me.nome=i.value.trim();setMe(me)}}});
 }
 $('#bUsers').addEventListener('click',usersModal);
-$('#bPass').addEventListener('click',()=>{$('#um').innerHTML=`<div class="um" role="dialog" aria-modal="true"><div><h3>Trocar minha senha</h3><form id="fPass"><label>Senha atual<input id="pA" type="password" autocomplete="current-password" required></label><label>Nova senha (mínimo 8)<input id="pN" type="password" minlength="8" autocomplete="new-password" required></label><label>Repita a nova senha<input id="pC" type="password" minlength="8" autocomplete="new-password" required></label><p class="err" id="pErr" style="grid-column:1/-1"></p><div class="tools" style="grid-column:1/-1;margin:0;justify-content:flex-end"><button type="button" class="btn" data-x="close">Cancelar</button><button class="btn pri">Trocar senha</button></div></form></div></div>`;$('#pA').focus();
+$('#bPass').addEventListener('click',()=>{$('#um').innerHTML=`<div class="um" role="dialog" aria-modal="true"><div><h3>Trocar minha senha</h3><form id="fPass"><label>Senha atual<input id="pA" type="password" autocomplete="current-password" required></label><label>Nova senha (mínimo 8)<input id="pN" type="password" minlength="8" autocomplete="new-password" required></label><label>Repita a nova senha<input id="pC" type="password" minlength="8" autocomplete="new-password" required></label><p class="err" id="pErr" style="grid-column:1/-1"></p><div class="tools" style="grid-column:1/-1;margin:0;justify-content:flex-end"><button type="button" class="btn" data-x="close">Cancelar</button><button class="btn pri">Trocar senha</button></div></form></div></div>`;$('#pA').focus();poeRobo('senha',$('#pErr'));
  $('#fPass').onsubmit=async e=>{e.preventDefault();if($('#pN').value!==$('#pC').value){$('#pErr').textContent='As duas senhas novas não são iguais.';return}
-  const{error:e1}=await sb.auth.signInWithPassword({email:me.email,password:$('#pA').value});if(e1){$('#pErr').textContent='A senha atual está incorreta.';return}
+  if(faltaRobo('senha')){$('#pErr').textContent=ROBO_ERRO;return}
+  const{error:e1}=await sb.auth.signInWithPassword({email:me.email,password:$('#pA').value,options:opRobo('senha')});novoRobo('senha');if(e1){$('#pErr').textContent=/captcha/i.test(e1.message)?ROBO_ERRO:/invalid login/i.test(e1.message)?'A senha atual está incorreta.':e1.message;return}
   const{error:e2}=await sb.auth.updateUser({password:$('#pN').value});if(e2){$('#pErr').textContent=e2.message;return}try{await sb.rpc('senha_ok')}catch{}umClose();toast('Senha alterada.')}});
 
 /* ---------- Lembrete de backup e histórico (administrador) ---------- */
@@ -115,7 +117,7 @@ setInterval(()=>{if(!SHARED||!me)return;let t=ultimaAtiv;try{t=Math.max(t,+local
  if(ocioso>(lim-AVISO_MIN)*60e3&&!avisoInativ){avisoInativ=true;const d=document.createElement('div');d.id='avInat';d.className='aviso-inat';d.setAttribute('role','alert');d.textContent='Por segurança, você será desconectado em 2 minutos por falta de uso. Toque em qualquer lugar para continuar.';document.body.append(d)}},20e3);
 async function limpaLocal(){try{const loc=await localAll();if(loc.length&&!loc.every(x=>reports.some(r=>r.id===x.id)))return;try{idb?.close()}catch{}idb=null;indexedDB.deleteDatabase('laudos')}catch{}}
 async function sair(motivo){try{if(typeof timer!=='undefined'&&timer){clearTimeout(timer);timer=null;await persist()}}catch{}
- await limpaLocal();try{localStorage.removeItem(K_ATIV);localStorage.removeItem(K_LEMBRA);sessionStorage.clear()}catch{}try{await sb?.auth.signOut({scope:'local'})}catch{}
+ await limpaLocal();try{localStorage.removeItem(K_ATIV);localStorage.removeItem(K_LEMBRA);localStorage.removeItem(K_RECUP);sessionStorage.clear()}catch{}try{await sb?.auth.signOut({scope:'local'})}catch{}
  location.replace(location.pathname+(motivo==='inatividade'?'?saiu=inatividade':''))}
 if(/saiu=inatividade/.test(location.search)){const m=$('#lErr');if(m)m.textContent='Você foi desconectado por falta de uso. Entre novamente.';history.replaceState(null,'',location.pathname)}
 function modalFixo(html){return new Promise(ok=>{$('#um').innerHTML=`<div class="um fixo" role="dialog" aria-modal="true"><div>${html}</div></div>`;ok()})}
@@ -133,12 +135,43 @@ async function mfaPortao(){const{data:aal,error}=await sb.auth.mfa.getAuthentica
  await new Promise(fim=>{$('#fMfa').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('.pri');b.disabled=true;$('#mfaE').textContent='';
   const{error:e3}=await sb.auth.mfa.challengeAndVerify({factorId,code:$('#mfaC').value.trim()});b.disabled=false;
   if(e3){$('#mfaE').textContent='Código inválido ou vencido. Confira o relógio do celular e tente o código novo.';$('#mfaC').select();return}umClose();fim()}})}
-async function trocaObrigatoria(){await modalFixo(`<h3>Crie a sua senha</h3><p class="muted" style="margin-top:0">É o seu primeiro acesso com a senha provisória. Escolha uma senha pessoal para continuar.</p><form id="fNova" style="display:grid;grid-template-columns:minmax(0,1fr);gap:10px"><label>Nova senha (mínimo 10 caracteres)<input id="nP" type="password" minlength="10" autocomplete="new-password" required></label><label>Repita a nova senha<input id="nC" type="password" minlength="10" autocomplete="new-password" required></label><p class="err" id="nE"></p><div class="tools" style="justify-content:space-between;margin:0"><button type="button" class="btn gh" id="nSair">Sair</button><button class="btn pri">Salvar senha</button></div></form>`);
+async function trocaObrigatoria(rec){await modalFixo(`<h3>Crie a sua ${rec?'nova ':''}senha</h3><p class="muted" style="margin-top:0">${rec?'Escolha uma senha nova para a sua conta. A senha antiga deixa de valer.':'É o seu primeiro acesso com a senha provisória. Escolha uma senha pessoal para continuar.'}</p><form id="fNova" style="display:grid;grid-template-columns:minmax(0,1fr);gap:10px"><label>Nova senha (mínimo 10 caracteres)<input id="nP" type="password" minlength="10" autocomplete="new-password" required></label><label>Repita a nova senha<input id="nC" type="password" minlength="10" autocomplete="new-password" required></label><p class="err" id="nE"></p><div class="tools" style="justify-content:space-between;margin:0"><button type="button" class="btn gh" id="nSair">Sair</button><button class="btn pri">Salvar senha</button></div></form>`);
  setTimeout(()=>$('#nP')?.focus(),50);$('#nSair').onclick=()=>sair();
  await new Promise(fim=>{$('#fNova').onsubmit=async e=>{e.preventDefault();if($('#nP').value!==$('#nC').value){$('#nE').textContent='As duas senhas não são iguais.';return}
   const b=e.target.querySelector('.pri');b.disabled=true;const{error}=await sb.auth.updateUser({password:$('#nP').value});b.disabled=false;
-  if(error){$('#nE').textContent=/same|different/i.test(error.message)?'A nova senha precisa ser diferente da provisória.':error.message;return}
+  if(error){$('#nE').textContent=/same|different/i.test(error.message)?'A nova senha precisa ser diferente da '+(rec?'atual.':'provisória.'):error.message;return}
   try{await sb.rpc('senha_ok')}catch{}umClose();toast('Senha criada.');fim()}})}
+/* "Não sou um robô" (Cloudflare Turnstile): só aparece quando turnstileSiteKey está no config.js */
+const K_RECUP='laudos.recuperandoSenha',ROBO_ERRO='Confirme que você não é um robô e tente de novo.',roboChave=()=>window.LAUDOS_CONFIG?.turnstileSiteKey||'',ROBO={};
+let roboLib=null;
+const carregaRobo=()=>roboLib=roboLib||new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.onload=ok;s.onerror=()=>{roboLib=null;no()};document.head.append(s)});
+async function poeRobo(nome,antes){if(!roboChave()||!antes||ROBO[nome]?.el.isConnected)return;const el=document.createElement('div');el.style.cssText='min-height:65px;grid-column:1/-1';antes.before(el);const w=ROBO[nome]={el,token:'',id:null};
+ try{await carregaRobo();w.id=turnstile.render(el,{sitekey:roboChave(),language:'pt-br',size:'flexible',callback:t=>w.token=t,'expired-callback':()=>w.token='','error-callback':()=>{w.token=''}})}catch{el.innerHTML='<p class="err" style="margin:0">A verificação "Não sou um robô" não carregou. Desative o bloqueador de anúncios ou recarregue a página.</p>'}}
+const faltaRobo=n=>!!roboChave()&&!ROBO[n]?.token,opRobo=n=>roboChave()?{captchaToken:ROBO[n]?.token}:{};
+function novoRobo(n){const w=ROBO[n];if(w){w.token='';try{if(w.id!=null)turnstile.reset(w.id)}catch{}}}
+/* Esqueci minha senha: envia o link por e-mail quando esqueciSenha está ligado no config.js (exige SMTP próprio no Supabase) */
+function esqueci(){const f=$('#fLogin'),liga=!!window.LAUDOS_CONFIG?.esqueciSenha;
+ if(!liga){$('#lErr').textContent='Peça a um administrador do sistema para definir uma nova senha para você.';return}
+ const g=document.createElement('form');g.id='fEsq';g.innerHTML='<h2>Esqueci minha senha</h2><p class="muted" style="margin:0">Digite o seu e-mail de acesso. Vamos enviar um link para você criar uma senha nova.</p><label>E-mail<input id="eEmail" type="email" autocomplete="username" required></label><p class="err" id="eErr" role="status"></p><button class="btn pri">Enviar link</button><button type="button" class="lnk" id="eVolta" style="justify-self:center">Voltar para o login</button>';
+ f.style.display='none';f.after(g);$('#eEmail').value=$('#lEmail').value;$('#eEmail').focus();poeRobo('esqueci',$('#eErr'));
+ $('#eVolta').onclick=()=>{try{if(ROBO.esqueci?.id!=null)turnstile.remove(ROBO.esqueci.id)}catch{}g.remove();f.style.display='';$('#lEmail').focus()};
+ g.onsubmit=async e=>{e.preventDefault();if(faltaRobo('esqueci')){$('#eErr').textContent=ROBO_ERRO;return}const b=g.querySelector('.pri');b.disabled=true;$('#eErr').textContent='';
+  let error;try{({error}=await sb.auth.resetPasswordForEmail($('#eEmail').value.trim(),{redirectTo:location.origin+location.pathname,...opRobo('esqueci')}))}catch(x){error=x}novoRobo('esqueci');b.disabled=false;
+  if(error){$('#eErr').textContent=/captcha/i.test(error.message)?ROBO_ERRO:/rate|seconds|security purposes/i.test(error.message)?'Muitos pedidos seguidos. Espere alguns minutos e tente de novo.':'Não foi possível enviar o e-mail agora. Tente de novo ou fale com um administrador.';return}
+  g.querySelector('p').textContent='Se este e-mail tiver cadastro, o link chega em alguns minutos. Confira também o lixo eletrônico.';g.querySelector('p').style.color='var(--ok)';b.textContent='Enviar de novo'}}
+/* Volta pelo link do e-mail. O código só é usado quando a pessoa clica, porque antivírus de e-mail abrem os links antes dela */
+async function recuperaSenha(){let hash=new URLSearchParams(location.hash.slice(1)),pend=false;try{pend=localStorage.getItem(K_RECUP)==='1'}catch{}
+ const cod=hash.get('recuperar'),err=hash.get('error_code')||hash.get('error');
+ if(!cod&&!err&&!pend)return false;if(cod||err)history.replaceState(null,'',location.pathname);
+ const falha=async()=>{try{localStorage.removeItem(K_RECUP)}catch{}try{await sb.auth.signOut({scope:'local'})}catch{}umClose();showLogin();$('#lErr').textContent='Este link venceu ou já foi usado. Clique em "Esqueci minha senha" para pedir outro.';return true};
+ if(err)return falha();
+ if(cod){await modalFixo('<h3>Criar uma nova senha</h3><p class="muted" style="margin-top:0">Clique em continuar para criar a senha nova da sua conta.</p><div class="tools" style="justify-content:flex-end;margin:0"><button class="btn pri" id="rOk">Continuar</button></div>');
+  await new Promise(ok=>{$('#rOk').onclick=e=>{e.target.disabled=true;ok()}});
+  const{error}=await sb.auth.verifyOtp({token_hash:cod,type:'recovery'});if(error)return falha();try{localStorage.setItem(K_RECUP,'1')}catch{}}
+ try{const u=await loadMe();if(!u)return falha();if(u.admin&&u.exige_mfa!==false)await mfaPortao();await trocaObrigatoria(true);
+  try{localStorage.removeItem(K_RECUP);localStorage.removeItem(K_LEMBRA)}catch{}try{await sb.auth.signOut({scope:'others'})}catch{}
+  marcaAtividade();location.replace(location.pathname);return true}
+ catch(e){try{localStorage.removeItem(K_RECUP)}catch{}try{await sb.auth.signOut({scope:'local'})}catch{}umClose();showLogin();$('#lErr').textContent=e.message;return true}}
 /* Aviso de privacidade */
 function avisoPrivacidade(){$('#um').innerHTML=`<div class="um" role="dialog" aria-modal="true" aria-labelledby="apT"><div style="max-width:640px"><h3 id="apT">Aviso de privacidade</h3><div class="ap">
 <p>Este sistema é usado pela equipe da <strong>Biomed Equipamentos de Biomedidas Ltda</strong> (CNPJ 33.987.595/0001-70) e da <strong>Eletromed Eletrônica Médica Ltda</strong> (CNPJ 30.707.210/0001-85) para emitir e guardar relatórios de verificação, calibração e manutenção preventiva de equipamentos médicos. A empresa que emite cada relatório é a controladora dos dados dele, nos termos da Lei Geral de Proteção de Dados (Lei 13.709/2018).</p>
@@ -149,5 +182,6 @@ function avisoPrivacidade(){$('#um').innerHTML=`<div class="um" role="dialog" ar
 <p><strong>Seus direitos.</strong> O titular pode pedir confirmação, acesso, correção, anonimização ou eliminação dos seus dados (art. 18). ${(window.LAUDOS_CONFIG?.privacidade?.contato)?'Contato: '+esc(LAUDOS_CONFIG.privacidade.contato)+'.':'Fale com a empresa que emitiu o relatório: Biomed, (21) 2483-3000, www.biomedidas.com.br.'}</p></div>
 <div class="tools" style="justify-content:flex-end"><button type="button" class="btn" data-x="close">Fechar</button></div></div></div>`}
 (function(){const f=$('#fLogin');if(f&&!$('#lLembra')){const l=document.createElement('label');l.className='lembra';l.innerHTML='<input type="checkbox" id="lLembra"> <span>Lembrar deste dispositivo</span>';$('#lErr').before(l)}
+ if(f&&SHARED&&!$('#esqLink')){const b=document.createElement('button');b.type='button';b.id='esqLink';b.className='lnk';b.textContent='Esqueci minha senha';b.style.cssText='justify-self:center;margin-top:4px';b.onclick=esqueci;f.append(b)}
  if(f&&!$('#apLink')){const b=document.createElement('button');b.type='button';b.id='apLink';b.className='lnk';b.textContent='Aviso de privacidade (LGPD)';b.style.cssText='justify-self:center;margin-top:4px';b.onclick=avisoPrivacidade;f.append(b)}
  const w=$('.who');if(w&&!$('#apLink2')){const b=document.createElement('button');b.type='button';b.id='apLink2';b.textContent='Privacidade';b.onclick=avisoPrivacidade;const o=$('#bOut');o?o.before(b):w.append(b)}})();

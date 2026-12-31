@@ -88,3 +88,12 @@ python3 src/montar.py
 
 ### Aba Contatos
 Mostra os clientes para renovar a manutenção (feitos em 2025 e não em 2026; feitos em 2026 que vencem em 2027), com e-mail para copiar ou abrir no Outlook. Os e-mails ficam na tabela `clientes_contato` do Supabase, lida só por usuários ativos e alterada só por administradores. **Não** coloque e-mails de clientes neste repositório, que é público.
+
+### Esqueci minha senha e "Não sou um robô"
+As duas funções estão no código, mas desligadas no `config.js`. A ordem importa: ligar a proteção no Supabase antes do site impede todos de entrar.
+1. **SMTP:** Supabase → Authentication → Emails → SMTP Settings. Sem ele, os e-mails só chegam a membros do projeto.
+2. **Endereço:** Authentication → URL Configuration. Em *Site URL* e *Redirect URLs*, use `https://andrelaurindoalves.github.io/laudos.biomed/`.
+3. **Modelo do e-mail:** em Authentication → Emails → *Reset password*, o link deve ser `{{ .RedirectTo }}#recuperar={{ .TokenHash }}`. O link padrão não serve: antivírus de e-mail o abrem antes da pessoa e ele perde a validade.
+4. No `config.js`, `esqueciSenha: true`.
+5. **Turnstile:** crie um widget no Cloudflare para `andrelaurindoalves.github.io`. A *Sitekey* (pública) vai em `turnstileSiteKey`, no `config.js`.
+6. Com o site já mostrando a caixa, ligue Authentication → Attack Protection → *Enable CAPTCHA protection* (Turnstile) e cole ali a *Secret key*. **Nunca** coloque a Secret key neste repositório.

@@ -34,6 +34,7 @@ select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius
 .quando{display:inline-block;margin-top:4px;font-size:12.5px;color:var(--mut)}
 .login label.lembra{display:flex;flex-direction:row;align-items:flex-start;gap:10px;font-size:14px;line-height:1.35;cursor:pointer}.login label.lembra input{width:20px;height:20px;min-height:0;margin:2px 0 0;flex:none}.login label.lembra small{display:block;font-size:12.5px;opacity:.8;margin-top:2px}
 .um.fixo,#um .um:has(#apT){z-index:45}
+.login #lErr:empty,.login #eErr:empty{display:none}.login .lnk{align-self:center}
 </style>
 '''
 IMP='''  <section class="imp" aria-label="Importar planilha">
@@ -75,7 +76,7 @@ def CSP(out):
     hs=[]
     for m in re.finditer(r'<script>(.*?)</script>',h,re.S):
         hs.append("'sha256-"+base64.b64encode(hashlib.sha256(m.group(1).encode()).digest()).decode()+"'")
-    pol=("default-src 'self'; script-src 'self' "+' '.join(hs)+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; "
+    pol=("default-src 'self'; script-src 'self' https://challenges.cloudflare.com "+' '.join(hs)+"; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; "
          "connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'")
     h=h.replace('<meta charset="utf-8">','<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="'+pol+'">\n<meta name="referrer" content="no-referrer">',1)
     open(out,'w').write(h)
