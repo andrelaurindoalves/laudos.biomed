@@ -15,7 +15,11 @@ function showLogin(){$('#login').hidden=false;poeRobo('login',$('#lErr'));setTim
 async function loadMe(){const{data:{user}}=await sb.auth.getUser();if(!user)return null;
  const{data,error}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();if(error)throw sbErr(error);
  if(!data||!data.ativo){await sb.auth.signOut();throw new Error('Seu usuário ainda não foi ativado. Peça a um administrador para ativar o seu acesso.')}return data}
-async function loadReports(){try{const{data,error}=await sb.from('reports_list').select('id,dados').order('atualizado',{ascending:false});if(error)throw sbErr(error);reports=data.map(r=>({...r.dados,id:r.id}));mode='srv';setSync('Banco compartilhado · atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}catch(e){setSync(e.message)}renderList();migrateUI();checkBackup();solCount()}
+/* Registros (CFT/CREA) de quem assina ficam no banco, não no código, que é público */
+let assinOk=false;
+async function carregaAssinantes(){if(assinOk)return;try{const{data,error}=await sb.from('assinantes').select('nome,registro,executor,responsavel').order('nome');if(error||!Array.isArray(data))return;
+ for(const x of data)for(const[k,ok]of[['exec',x.executor],['resp',x.responsavel]]){if(!ok)continue;const p=PEOPLE[k].find(p=>p[0]===x.nome);if(p)p[1]=x.registro;else PEOPLE[k].push([x.nome,x.registro])}assinOk=true}catch{}}
+async function loadReports(){await carregaAssinantes();try{const{data,error}=await sb.from('reports_list').select('id,dados').order('atualizado',{ascending:false});if(error)throw sbErr(error);reports=data.map(r=>({...r.dados,id:r.id}));mode='srv';setSync('Banco compartilhado · atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}catch(e){setSync(e.message)}renderList();migrateUI();checkBackup();solCount()}
 async function initStore(){
  backupUI();
  if(!SHARED){$('.who').querySelectorAll('button').forEach(b=>b.hidden=true);try{idb=await openIDB();reports=await req(store('readonly').getAll());setSync('Salvo neste navegador');try{navigator.storage?.persist?.()}catch{}}catch{setSync('Este navegador não permite salvar')}
