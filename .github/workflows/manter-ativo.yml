@@ -1,10 +1,14 @@
 name: Manter banco ativo
 # O Supabase gratuito pausa o projeto após uma semana sem uso.
 # Esta tarefa faz uma consulta simples duas vezes por semana para mantê-lo ativo.
+# No começo de cada mês ela também grava a data em .github/ativo.txt: o GitHub desliga tarefas
+# agendadas depois de 60 dias sem mudanças no repositório, e essa gravação evita isso.
 on:
   schedule:
     - cron: '17 11 * * 1,4'   # segunda e quinta, 08:17 (horário de Brasília)
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   ping:
     runs-on: ubuntu-latest
@@ -17,3 +21,13 @@ jobs:
           if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "config.js sem banco configurado"; exit 0; fi
           code=$(curl -s -o resp.txt -w '%{http_code}' -X POST "$URL/rest/v1/rpc/ping" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}')
           cat resp.txt; echo; echo "HTTP $code"; test "$code" = "200"
+      - name: Registro mensal (mantém a tarefa agendada ligada)
+        if: github.event_name == 'schedule'
+        run: |
+          if [ "$(date -u +%d)" -le 4 ]; then
+            date -u +%Y-%m-%d > .github/ativo.txt
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .github/ativo.txt
+            git diff --cached --quiet || { git commit -m "Registro mensal da tarefa que mantém o banco ativo"; git push; }
+          fi

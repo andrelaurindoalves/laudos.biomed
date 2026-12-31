@@ -1,6 +1,7 @@
 
 /* ---------- Visual novo (proposta aprovada em 31/12/2026) ---------- */
 document.documentElement.dataset.ver='novo';
+if(window.top!==window.self){try{window.top.location.replace(location.href)}catch{document.body.innerHTML='<p style="padding:24px">Abra o sistema pelo endereço oficial: andrelaurindoalves.github.io/laudos.biomed</p>'}}
 const refreshAntigo=refresh;
 refresh=function(){refreshAntigo();
  const v=verdict(cur),f=v.tot-v.pend,chips=$('#verd .chips')?.outerHTML||'';

@@ -43,13 +43,13 @@ getFull=async function(id){if(!SHARED)return getRede(id);
  throw new Error('Sem internet: este laudo ainda não foi aberto neste aparelho.')};
 const removeRede=removeRep;
 removeRep=async function(id){if(!SHARED)return removeRede(id);if(NAFILA.has(id))throw new Error('Este laudo ainda aguarda envio. Exclua depois que a conexão voltar.');if(!navigator.onLine)throw new Error('Sem internet: não é possível excluir agora.');return removeRede(id)};
-/* Entrada sem internet: só para quem já estava conectado neste aparelho */
-function perfilGuardado(){try{const p=JSON.parse(localStorage.getItem(K_PERFIL)||'null');return p&&p.ativo&&!p.senha_pendente&&Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k))?{...p,_off:true}:null}catch{return null}}
+/* Entrada sem internet: só para quem já estava conectado neste aparelho, até 7 dias depois do último login com internet */
+function perfilGuardado(){try{const p=JSON.parse(localStorage.getItem(K_PERFIL)||'null');return p&&p.ativo&&!p.senha_pendente&&p.em&&Date.now()-p.em<7*864e5&&Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k))?{...p,_off:true}:null}catch{return null}}
 const loadMeRede=loadMe;
 loadMe=async function(){if(!SHARED)return loadMeRede();if(!navigator.onLine){const p=perfilGuardado();if(p){semNet=true;return p}}
  try{const u=await comPrazo(loadMeRede());if(!u&&!navigator.onLine){const p=perfilGuardado();if(p){semNet=true;return p}}return u}catch(e){if(erroRede(e)){const p=perfilGuardado();if(p){semNet=true;return p}throw new Error('Sem conexão com o servidor. Confira a internet e tente de novo.')}throw e}};
 const setMeRede=setMe;
-setMe=function(u){setMeRede(u);if(SHARED&&!u._off)try{localStorage.setItem(K_PERFIL,JSON.stringify({id:u.id,nome:u.nome,email:u.email,admin:u.admin,papel:u.papel,ativo:u.ativo,exige_mfa:u.exige_mfa,senha_trocada:u.senha_trocada,senha_pendente:u.senha_trocada===false}))}catch{}};
+setMe=function(u){setMeRede(u);if(SHARED&&!u._off)try{localStorage.setItem(K_PERFIL,JSON.stringify({id:u.id,nome:u.nome,email:u.email,admin:u.admin,papel:u.papel,ativo:u.ativo,exige_mfa:u.exige_mfa,senha_trocada:u.senha_trocada,senha_pendente:u.senha_trocada===false,em:Date.now()}))}catch{}};
 async function voltouRede(){if(!SHARED||!me)return;if(me._off){try{const u=await loadMe();if(u&&!u._off){await portao(u);setMe(u)}else if(!u){await marcaRede(false);showLogin();$('#lErr').textContent='A conexão voltou. Entre novamente para enviar os laudos guardados neste aparelho.';return}else return}catch(e){return}}
  semNet=false;await enviaFila();await marcaRede(false);if($('#vEdit').hidden)await loadReports()}
 addEventListener('online',()=>setTimeout(voltouRede,1500));addEventListener('offline',()=>marcaRede(true));
