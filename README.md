@@ -37,7 +37,7 @@ A chave *anon public* foi feita para ficar no navegador; quem protege os dados �
 ## 4. Usuários
 - Crie cada técnico no Supabase (**Authentication → Users → Add user**, com *Auto Confirm User*).
 - Ele aparece no app, em **Usuários**, como *desativado*: clique em **Ativar**. Ali também dá para tornar administrador.
-- Para trocar a senha de alguém, use o painel do Supabase. Cada um pode trocar a própria senha em **Minha senha**.
+- Para quem esqueceu a senha: **Usuários → Definir senha** cria uma senha provisória (só para quem está na tabela `gestores_senha`; veja `supabase/012_senha_provisoria.sql`). Cada um pode trocar a própria senha em **Minha senha**.
 
 ## 5. Atualizações
 Envie o novo `index.html` (e outros arquivos que vierem no pacote) pelo **Add file → Upload files**, substituindo os antigos.
