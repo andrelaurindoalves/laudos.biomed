@@ -115,7 +115,7 @@ function upsert(rep){const i=reports.findIndex(r=>r.id===rep.id);if(i<0)reports.
 async function persist(){
  if(!cur)return;if(saving){again=true;return}saving=true;$('#saveSt').textContent='Salvando…';
  const copy=JSON.parse(JSON.stringify(cur));
- try{await saveRep(copy);upsert(copy);$('#saveSt').textContent='Salvo em '+stampTxt(Date.now())}
+ try{await saveRep(copy);upsert(copy);$('#saveSt').textContent=(typeof NAFILA!=='undefined'&&NAFILA.has(copy.id)?'Guardado neste aparelho em ':'Salvo em ')+stampTxt(Date.now())}
  catch(e){$('#saveSt').textContent=e.message==='auth'?'Entre de novo para salvar':'Não foi possível salvar: '+(e.message||'erro')}
  saving=false;if(again){again=false;persist()}
 }

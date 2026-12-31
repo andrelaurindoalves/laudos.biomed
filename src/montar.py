@@ -86,7 +86,7 @@ AQUI=os.path.dirname(os.path.abspath(__file__))
 os.chdir(AQUI)
 core=open('core.js').read()
 # Visual novo, abas Realizados 2027 e Histórico (proposta.js entra no mesmo bloco do core.js)
-core=core.replace('\nrenderList();initStore();','\n'+open('proposta.js').read()+'\nrenderList();initStore();',1)
+core=core.replace('\nrenderList();initStore();','\n'+open('proposta.js').read()+'\n'+open('offline.js').read()+'\n'+open('telas.js').read()+'\nrenderList();initStore();',1)
 CSS=CSS+'<style>'+open('proposta.css').read()+'</style>\n'
 build('shell_server.html','store_hybrid.js','save_server.js',"await loadScript('vendor/jspdf.umd.min.js');await loadScript('vendor/jspdf.plugin.autotable.min.js')",'../index.html',GH,"'vendor/xlsx.full.min.js'")
 h=open('../index.html').read()
@@ -94,3 +94,10 @@ h=h.replace('</body>','<script src="acomp.js"></script>\n</body>',1) if 'acomp.j
 h=h.replace('</body>','<script src="contatos.js"></script>\n</body>',1) if 'contatos.js' not in h else h
 open('../index.html','w').write(h)
 CSP('../index.html')
+# sw.js: guarda os arquivos do site para abrir sem internet. A versão muda quando qualquer arquivo muda.
+import hashlib,json,glob
+os.chdir('..')
+arqs=['index.html','config.js','acomp.js','contatos.js']+sorted(glob.glob('vendor/*.js')+glob.glob('fonts/*.ttf')+glob.glob('fonts/*.woff2')+glob.glob('assets/*'))
+sw=open('src/sw.js').read()
+ver=hashlib.sha256(sw.encode()+b''.join(open(a,'rb').read() for a in arqs)).hexdigest()[:12]
+open('sw.js','w').write(sw.replace('@@VERSAO@@',ver).replace('@@LISTA@@',json.dumps(['./']+arqs)))

@@ -215,3 +215,14 @@ html[data-ver=novo]{
  & .nums b{font-size:28px}
 }
 @media(max-width:700px){html[data-ver=novo]{& .duas2{grid-template-columns:minmax(0,1fr)}& .anot thead{display:table-header-group}& .anot tr{display:table-row}& .anot td{display:table-cell;padding:10px 10px 10px 0;border-bottom:1px solid var(--line)}& .barcol{display:none!important}}}
+
+/* aviso de rede, padrões e ficha */
+.av-rede{padding:10px max(16px,calc((100vw - 1200px)/2));background:var(--warnb);color:var(--warn);font-size:15px}
+.psit{grid-column:1/-1;font-size:14px;color:var(--mut)}.psit.bom{color:var(--ok)}.psit.aviso{color:var(--warn)}.psit.ruim{color:var(--bad);font-weight:700}
+.caixa{padding:16px;margin:0 0 20px;border-radius:6px;background:var(--soft)}.caixa h3{margin:0 0 10px;font-size:18px}
+.cform{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:12px}.cform label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+.cform input:not([type=checkbox]),.cform select{min-height:44px;padding:0 12px;border:1px solid light-dark(#8794a3,#5a6879);border-radius:6px;background:var(--bg);color:var(--ink);font-size:16px}
+.cform .largo{flex:1 1 300px}.cform .mrc{flex-direction:row;align-items:center;gap:8px;min-height:44px;font-size:16px;color:var(--ink)}.cform .mrc input{width:20px;height:20px}
+.med{border-bottom:1px solid var(--line)}.med summary{padding:12px 0;cursor:pointer;font-weight:600}.med .gt.mt td,.med .gt.mt th{padding-block:6px}.gt td.fora{color:var(--bad);font-weight:700}
+.linha{list-style:none;margin:0;padding:0}.linha li{padding:10px 0;border-bottom:1px solid var(--line)}.linha small{display:block;color:var(--mut)}
+#vFicha .h3g{margin:30px 0 10px}

@@ -97,3 +97,7 @@ As duas funções estão no código, mas desligadas no `config.js`. A ordem impo
 4. No `config.js`, `esqueciSenha: true`.
 5. **Turnstile:** crie um widget no Cloudflare para `andrelaurindoalves.github.io`. A *Sitekey* (pública) vai em `turnstileSiteKey`, no `config.js`.
 6. Com o site já mostrando a caixa, ligue Authentication → Attack Protection → *Enable CAPTCHA protection* (Turnstile) e cole ali a *Secret key*. **Nunca** coloque a Secret key neste repositório.
+
+### Uso sem internet
+O `sw.js` guarda os arquivos do site no aparelho; os laudos feitos sem conexão ficam numa fila do navegador (IndexedDB `laudos-fila`) e sobem sozinhos depois. Se outra pessoa alterou o mesmo laudo nesse tempo, a versão do aparelho vira uma cópia em rascunho.
+**Sempre rode `python3 src/montar.py` depois de mudar qualquer arquivo** (inclusive `config.js`, `acomp.js` e `contatos.js`), para o `sw.js` ganhar uma versão nova.
