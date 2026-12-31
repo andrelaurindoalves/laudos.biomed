@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'sha256-UNqoxP/t9XqtVq5WOmGi2lzX3X8ZTkblaWRQ6uAlX8k='; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'sha256-3BX7PKAVu35CCElXTEXp2glLSe3ojvVE3Z+VCY7NkB8='; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Laudos · Biomed e Eletromed</title>
@@ -1215,7 +1215,7 @@ refresh=function(){refreshAntigo();
 $('#drop').insertAdjacentHTML('beforebegin','<div class="duas2" id="duas2"></div>');$('#duas2').append($('#drop'));$('#duas2').insertAdjacentHTML('beforeend','<button class="btn pri" id="bNovoG">Novo relatório</button>');$('#bNovoG').onclick=()=>newDlg();
 const showAntigo=show;show=function(v){showAntigo(v);vai(v==='edit'?'edit':'list')};
 const ANO=2027,MESES=MES.map(m=>m[0].toUpperCase()+m.slice(1)),TIPOS=['EEG','MEB','MEE','Doppler','AE-918P','Segurança EEG','Segurança MEB'];
-$('#tabList').insertAdjacentHTML('afterend','<button role="tab" id="tabAno" aria-selected="false">Realizados 2027</button><button role="tab" id="tabHist" aria-selected="false">Histórico</button>');
+$('#tabList').insertAdjacentHTML('afterend','<button role="tab" id="tabAno" aria-selected="false">MPC 2027</button><button role="tab" id="tabHist" aria-selected="false">Histórico</button>');
 $('#vEdit').insertAdjacentHTML('beforebegin','<main class="wrap gest" id="vAno" hidden></main><main class="wrap gest" id="vHist" hidden></main>');
 let aba='list';
 function vai(v){aba=v;const ed=v==='edit';if($('#vAcomp')){$('#vAcomp').hidden=true;$('#tabAcomp')?.setAttribute('aria-selected','false')}$('#vList').hidden=v!=='list';$('#vEdit').hidden=!ed;$('#vAno').hidden=v!=='ano';$('#vHist').hidden=v!=='hist';$('#dock').hidden=!ed;
@@ -1512,5 +1512,6 @@ renderList();initStore();
 </script>
 <script src="acomp.js"></script>
 <script src="contatos.js"></script>
+<script src="gestao-menu.js"></script>
 </body>
 </html>

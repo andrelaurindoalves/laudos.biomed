@@ -9,7 +9,7 @@ refresh=function(){refreshAntigo();
 $('#drop').insertAdjacentHTML('beforebegin','<div class="duas2" id="duas2"></div>');$('#duas2').append($('#drop'));$('#duas2').insertAdjacentHTML('beforeend','<button class="btn pri" id="bNovoG">Novo relatório</button>');$('#bNovoG').onclick=()=>newDlg();
 const showAntigo=show;show=function(v){showAntigo(v);vai(v==='edit'?'edit':'list')};
 const ANO=2027,MESES=MES.map(m=>m[0].toUpperCase()+m.slice(1)),TIPOS=['EEG','MEB','MEE','Doppler','AE-918P','Segurança EEG','Segurança MEB'];
-$('#tabList').insertAdjacentHTML('afterend','<button role="tab" id="tabAno" aria-selected="false">Realizados 2027</button><button role="tab" id="tabHist" aria-selected="false">Histórico</button>');
+$('#tabList').insertAdjacentHTML('afterend','<button role="tab" id="tabAno" aria-selected="false">MPC 2027</button><button role="tab" id="tabHist" aria-selected="false">Histórico</button>');
 $('#vEdit').insertAdjacentHTML('beforebegin','<main class="wrap gest" id="vAno" hidden></main><main class="wrap gest" id="vHist" hidden></main>');
 let aba='list';
 function vai(v){aba=v;const ed=v==='edit';if($('#vAcomp')){$('#vAcomp').hidden=true;$('#tabAcomp')?.setAttribute('aria-selected','false')}$('#vList').hidden=v!=='list';$('#vEdit').hidden=!ed;$('#vAno').hidden=v!=='ano';$('#vHist').hidden=v!=='hist';$('#dock').hidden=!ed;
