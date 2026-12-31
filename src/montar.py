@@ -26,7 +26,7 @@ select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius
 .ag .cell label{flex-wrap:wrap}.ag .cell label small{white-space:normal}
 .rob{padding:12px 16px;border-radius:10px;background:var(--warnb);color:var(--warn);font-weight:600;margin:0 0 20px}
 .bkw{color:var(--warn)}
-.papel-adm .imp,.papel-adm #bNew,.papel-adm [data-a=dup]{display:none!important}
+.papel-adm .imp,.papel-adm #bNew,.papel-adm #bNovoG,.papel-adm [data-a=dup]{display:none!important}
 .login .logos img{height:56px!important;max-width:85%!important}
 .who button.alerta{background:#fff;color:var(--prd);font-weight:700}
 .aviso-inat{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:80;background:var(--warnb);color:var(--warn);font-weight:600;padding:12px 18px;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.18);max-width:92vw;text-align:center}
@@ -84,6 +84,9 @@ import os
 AQUI=os.path.dirname(os.path.abspath(__file__))
 os.chdir(AQUI)
 core=open('core.js').read()
+# Visual novo, abas Realizados 2027 e Histórico (proposta.js entra no mesmo bloco do core.js)
+core=core.replace('\nrenderList();initStore();','\n'+open('proposta.js').read()+'\nrenderList();initStore();',1)
+CSS=CSS+'<style>'+open('proposta.css').read()+'</style>\n'
 build('shell_server.html','store_hybrid.js','save_server.js',"await loadScript('vendor/jspdf.umd.min.js');await loadScript('vendor/jspdf.plugin.autotable.min.js')",'../index.html',GH,"'vendor/xlsx.full.min.js'")
 h=open('../index.html').read()
 h=h.replace('</body>','<script src="acomp.js"></script>\n</body>',1) if 'acomp.js' not in h else h
