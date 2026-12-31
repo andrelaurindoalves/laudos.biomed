@@ -101,3 +101,6 @@ As duas funções estão no código, mas desligadas no `config.js`. A ordem impo
 ### Uso sem internet
 O `sw.js` guarda os arquivos do site no aparelho; os laudos feitos sem conexão ficam numa fila do navegador (IndexedDB `laudos-fila`) e sobem sozinhos depois. Se outra pessoa alterou o mesmo laudo nesse tempo, a versão do aparelho vira uma cópia em rascunho.
 **Sempre rode `python3 src/montar.py` depois de mudar qualquer arquivo** (inclusive `config.js`, `acomp.js` e `contatos.js`), para o `sw.js` ganhar uma versão nova.
+
+### Certificados dos padrões (PDF)
+Na aba **Padrões**, administradores e o perfil administrativo importam o certificado de cada instrumento. Os PDFs ficam no Storage do Supabase, no bucket privado `certificados` (até 10 MB cada), e só abrem com login. Ao trocar o PDF, o arquivo antigo continua guardado no bucket.
