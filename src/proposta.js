@@ -32,7 +32,7 @@ function registros(){const sis=reports.filter(r=>r.status==='concluido'&&r.id_?.
  const regs=new Set(sis.map(x=>x.reg).filter(Boolean)),hj=hojeISO();
  return PLAN.filter(p=>!regs.has(p.reg)&&!(p.data&&p.data>hj)).map(p=>({src:'p',...p})).concat(sis)}
 const chave=x=>fam(x.mod)+'|'+nsN(x.ns),ord=(a,b)=>(b.data||b.ano+'-00').localeCompare(a.data||a.ano+'-00')||b.reg.localeCompare(a.reg);
-const vencDe=x=>{if(x.venc)return x.venc;if(!x.data)return null;const d=dd(x.data);d.setFullYear(d.getFullYear()+1);d.setDate(d.getDate()-1);return isoOf(d)};
+const vencDe=x=>{if(x.venc)return x.venc;const b=x.data||x.env;if(!b)return null;const d=dd(b);d.setFullYear(d.getFullYear()+1);d.setDate(d.getDate()-1);return isoOf(d)};
 const eqHTML=x=>`<strong>${esc(x.cli||'Cliente não informado')}</strong><small>${esc(x.mod||'Modelo não informado')}${x.cc?', cód. '+esc(x.cc):''}</small>`;
 
 /* ===== Histórico ===== */
